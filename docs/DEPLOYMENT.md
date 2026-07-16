@@ -64,6 +64,8 @@ NEXT_PUBLIC_SUPABASE_URL=<project URL>
 NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=<publishable key>
 ```
 
+`NEXT_PUBLIC_SITE_URL` is required for a public release and must be the site's HTTPS origin. A missing or invalid value builds safely with a reserved `.invalid` metadata origin and `noindex`; it must not be used for the public deployment.
+
 Leave the program ID blank to use labeled local demo mode. A non-empty invalid ID is shown as a configuration error.
 
 Build and start with `npm run build` and `npm run start`. Set the hosting health check to `/explore`; no wallet is required.

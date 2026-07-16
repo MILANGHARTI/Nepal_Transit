@@ -324,6 +324,22 @@ assert.equal(submitterAfterRejected.reputationScore, 100);
 assert.equal(submitterAfterRejected.acceptedClaimCount.toNumber(), 1);
 assert.equal(submitterAfterRejected.rejectedClaimCount.toNumber(), 1);
 
+await assertFails(
+  () =>
+    program.methods
+      .setProtocolPaused(true)
+      .accountsStrict({
+        protocol: protocolPda,
+        authority: verifiers[0].publicKey,
+      })
+      .signers([verifiers[0]])
+      .rpc(),
+  "unauthorized protocol pause must fail",
+);
+const configAfterUnauthorizedPause =
+  await program.account.protocolConfig.fetch(protocolPda);
+assert.equal(configAfterUnauthorizedPause.paused, false);
+
 await program.methods
   .setProtocolPaused(true)
   .accountsStrict({

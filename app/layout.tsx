@@ -5,26 +5,18 @@ import { SiteHeader } from "@/components/layout/site-header";
 import { DemoProtocolProviderWeb } from "@/components/providers/demo-protocol-provider.web";
 import { QueryProviderWeb } from "@/components/providers/query-provider.web";
 import { SolanaWalletProviderWeb } from "@/components/wallet/wallet-provider.web";
+import { resolveMetadataSite } from "@/lib/metadata/site";
 
 import "@solana/wallet-adapter-react-ui/styles.css";
 import "./globals.css";
 
-function metadataBase() {
-  try {
-    const value = new URL(
-      process.env.NEXT_PUBLIC_SITE_URL?.trim() || "http://localhost:3000",
-    );
-    if (value.protocol !== "https:" && value.protocol !== "http:") {
-      throw new Error("Unsupported site URL protocol.");
-    }
-    return value;
-  } catch {
-    return new URL("http://localhost:3000");
-  }
-}
+const metadataSite = resolveMetadataSite(
+  process.env.NEXT_PUBLIC_SITE_URL,
+  process.env.NODE_ENV,
+);
 
 export const metadata: Metadata = {
-  metadataBase: metadataBase(),
+  metadataBase: metadataSite.url,
   title: {
     default: "MGM — Know before you board",
     template: "%s · MGM",
@@ -52,7 +44,9 @@ export const metadata: Metadata = {
     description:
       "Community-verified routes, fares, stops, and transportation updates for Nepal.",
   },
-  robots: { index: true, follow: true },
+  robots: metadataSite.isConfigured
+    ? { index: true, follow: true }
+    : { index: false, follow: false },
 };
 
 export default function RootLayout({

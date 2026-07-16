@@ -32,6 +32,8 @@ Never commit or expose:
 
 The repository ignores environment files and `*-keypair.json`. `.env.example` contains names and public defaults only. Run a staged secret scan before every release.
 
+Production metadata uses the configured `NEXT_PUBLIC_SITE_URL`. Missing or invalid values fall back to the reserved `mgm.invalid` origin and disable indexing, preventing accidental localhost canonical links or indexing under an incorrect origin.
+
 ## Privacy
 
 Raw GPS, route geometry, photographs, free-form notes, and personal travel history stay off-chain. Wallet addresses and signed actions are public and pseudonymous, not anonymous. MGM collects no name, email, phone number, password, or government identity for the MVP.

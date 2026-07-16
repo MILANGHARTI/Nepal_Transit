@@ -15,6 +15,7 @@ export default defineConfig({
     include: [
       "components/**/*.test.tsx",
       "features/**/*.test.ts",
+      "lib/**/*.test.ts",
       "packages/**/*.test.ts",
     ],
     setupFiles: ["./test/setup.ts"],
