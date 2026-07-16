@@ -1,0 +1,10 @@
+.next
+.anchor
+apps/client
+coverage
+node_modules
+packages/shared-types
+tests/domain.test.ts
+target
+test-ledger
+package-lock.json

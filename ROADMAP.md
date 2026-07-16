@@ -1,0 +1,61 @@
+# MGM MVP roadmap
+
+Work proceeds one milestone at a time. Each milestone ends with formatting, linting, typechecking, relevant tests, a production website build, applicable Anchor checks, and a progress update.
+
+## Milestone 1 — foundation
+
+- inspect and pin the compatible toolchain
+- initialize Next.js App Router and Anchor workspaces
+- configure strict TypeScript, Tailwind CSS, ESLint, and Prettier
+- create the repository structure and baseline scripts
+- verify local start, production website build, and available Anchor checks
+
+Status: complete. The website checks, development-server response, Rust checks/tests, and full Anchor SBF build pass with the pinned toolchain.
+
+## Milestone 2 — website shell
+
+- civic design system and responsive layout
+- landing page, navigation, footer, and placeholder feature pages
+
+Status: complete. The responsive shell, public product narrative, About page, accessible navigation, and staged feature routes pass the production checks.
+
+## Milestone 3 — public route data
+
+- versioned Supabase schema and exactly three demo routes
+- explore, route details, stops, search, and open-source map
+
+Status: complete. The three validated routes load from Supabase when configured, fall back locally, support ordered origin/destination search, and render in detailed MapLibre views.
+
+## Milestone 4 — Solana protocol
+
+- Anchor accounts and instructions
+- claims, unique verification, finalization, and bounded reputation
+- protocol tests
+
+Status: complete. The program builds to SBF and IDL with deterministic PDAs, typed claims, one-vote-per-wallet enforcement, permissionless weighted finalization, atomic reputation updates, pause handling, and 12 protocol rule tests plus the generated Anchor ID test.
+
+## Milestone 5 — TypeScript Solana client
+
+- PDA and instruction SDK
+- browser-wallet connection and Devnet transaction handling
+- Solana Explorer links
+
+Status: complete. The strict SDK derives all MGM PDAs, builds all seven instructions, decodes five account types, confirms Devnet-only sends, and generates Explorer links. The website discovers Wallet Standard browser wallets without auto-connect and clearly disables chain mode when no deployed program ID is configured.
+
+## Milestone 6 — contribution flow
+
+- validated claim form
+- pending-claim verification UI
+- contributor profile and indexed-chain synchronization
+
+Status: complete. The website validates and reviews all six claim types, supports guarded Devnet claim/verification/finalization transactions, mirrors the rules in a clearly labeled in-memory demo, reads live or indexed contributor profiles, and synchronizes confirmed program accounts through a service-role-only operator job.
+
+## Milestone 7 — release readiness
+
+Status: completed locally with documented external deployment limitations.
+
+- end-to-end verification and error handling
+- responsive polish and accessibility
+- public website deployment, README, and three-minute demo flow
+
+Do not begin a later milestone until the current milestone's checks and unresolved issues are reported.

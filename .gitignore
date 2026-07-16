@@ -1,0 +1,15 @@
+node_modules/
+.next/
+.expo/
+dist/
+coverage/
+.env
+.env.*
+!.env.example
+target/
+.anchor/
+test-ledger/
+**/*-keypair.json
+*.log
+*.tsbuildinfo
+.DS_Store

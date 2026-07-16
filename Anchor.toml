@@ -1,0 +1,25 @@
+[toolchain]
+anchor_version = "0.32.1"
+
+[features]
+resolution = true
+skip-lint = false
+
+[programs.localnet]
+mgm_protocol = "Fg6PaFpoGXkYsidMpWxTWqkYqVGNgtGeK2hRZqkTV7v"
+
+[programs.devnet]
+mgm_protocol = "Fg6PaFpoGXkYsidMpWxTWqkYqVGNgtGeK2hRZqkTV7v"
+
+[provider]
+cluster = "Devnet"
+wallet = "~/.config/solana/id.json"
+
+[scripts]
+test = "node tests/mgm_protocol.anchor.mjs"
+
+[test.validator]
+rpc_port = 18899
+faucet_port = 18898
+gossip_port = 18897
+dynamic_port_range = "18901-19999"
