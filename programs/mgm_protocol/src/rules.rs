@@ -99,6 +99,44 @@ pub fn new_claim(
     })
 }
 
+#[allow(clippy::too_many_arguments)]
+pub fn new_native_route_proposal(
+    protocol: &ProtocolConfig,
+    submitter: Pubkey,
+    proposal_id: u64,
+    route_hash: [u8; 32],
+    travel_mode: TravelMode,
+    payload_version: u8,
+    now: i64,
+    bump: u8,
+) -> Result<NativeRouteProposal> {
+    ensure_protocol_active(protocol)?;
+    require_nonzero_hash(&route_hash)?;
+    require!(
+        payload_version == 1,
+        MgmError::InvalidNativeRoutePayloadVersion
+    );
+    let expiry_timestamp = now
+        .checked_add(protocol.claim_lifetime)
+        .ok_or(MgmError::ArithmeticOverflow)?;
+
+    Ok(NativeRouteProposal {
+        submitter,
+        proposal_id,
+        route_hash,
+        travel_mode,
+        payload_version,
+        confirmation_weight: 0,
+        challenge_weight: 0,
+        verification_count: 0,
+        status: NativeRouteProposalStatus::Pending,
+        creation_timestamp: now,
+        expiry_timestamp,
+        verifications: Vec::new(),
+        bump,
+    })
+}
+
 pub fn ensure_protocol_active(protocol: &ProtocolConfig) -> Result<()> {
     require!(!protocol.paused, MgmError::ProtocolPaused);
     Ok(())
@@ -178,6 +216,60 @@ pub fn record_verification(
     Ok(())
 }
 
+pub fn record_native_route_verification(
+    proposal: &mut NativeRouteProposal,
+    verifier: Pubkey,
+    choice: VerificationChoice,
+    weight: u64,
+    now: i64,
+) -> Result<()> {
+    require!(
+        proposal.status == NativeRouteProposalStatus::Pending,
+        MgmError::NativeRouteNotPending
+    );
+    require_keys_neq!(proposal.submitter, verifier, MgmError::SelfVerification);
+    require!(
+        now <= proposal.expiry_timestamp,
+        MgmError::NativeRouteExpired
+    );
+    require!(
+        proposal.verification_count < MAX_VERIFICATIONS,
+        MgmError::NativeRouteVerificationLimitReached
+    );
+    require!(
+        !proposal
+            .verifications
+            .iter()
+            .any(|record| record.verifier == verifier),
+        MgmError::DuplicateVerification
+    );
+
+    match choice {
+        VerificationChoice::Confirm => {
+            proposal.confirmation_weight = proposal
+                .confirmation_weight
+                .checked_add(weight)
+                .ok_or(MgmError::ArithmeticOverflow)?;
+        }
+        VerificationChoice::Challenge => {
+            proposal.challenge_weight = proposal
+                .challenge_weight
+                .checked_add(weight)
+                .ok_or(MgmError::ArithmeticOverflow)?;
+        }
+    }
+    proposal.verification_count = proposal
+        .verification_count
+        .checked_add(1)
+        .ok_or(MgmError::ArithmeticOverflow)?;
+    proposal.verifications.push(VerificationRecord {
+        verifier,
+        choice,
+        weight,
+    });
+    Ok(())
+}
+
 pub fn determine_outcome(claim: &ClaimAccount, protocol: &ProtocolConfig) -> Result<ClaimStatus> {
     require!(
         claim.status == ClaimStatus::Pending,
@@ -198,6 +290,74 @@ pub fn determine_outcome(claim: &ClaimAccount, protocol: &ProtocolConfig) -> Res
     } else {
         Ok(ClaimStatus::Rejected)
     }
+}
+
+pub fn determine_native_route_outcome(
+    proposal: &NativeRouteProposal,
+    protocol: &ProtocolConfig,
+) -> Result<NativeRouteProposalStatus> {
+    require!(
+        proposal.status == NativeRouteProposalStatus::Pending,
+        MgmError::NativeRouteNotPending
+    );
+    let total_weight = proposal
+        .confirmation_weight
+        .checked_add(proposal.challenge_weight)
+        .ok_or(MgmError::ArithmeticOverflow)?;
+    require!(
+        proposal.verification_count >= protocol.minimum_verifier_count
+            && total_weight >= protocol.minimum_verification_weight,
+        MgmError::NativeRouteFinalizationThresholdNotMet
+    );
+
+    if proposal.confirmation_weight > proposal.challenge_weight {
+        Ok(NativeRouteProposalStatus::Accepted)
+    } else {
+        Ok(NativeRouteProposalStatus::Rejected)
+    }
+}
+
+pub fn apply_native_route_submitter_result(
+    profile: &mut ContributorProfile,
+    outcome: NativeRouteProposalStatus,
+) -> Result<()> {
+    match outcome {
+        NativeRouteProposalStatus::Accepted => {
+            adjust_reputation(profile, 10)?;
+            checked_increment(&mut profile.accepted_claim_count)?;
+        }
+        NativeRouteProposalStatus::Rejected => {
+            adjust_reputation(profile, -10)?;
+            checked_increment(&mut profile.rejected_claim_count)?;
+        }
+        NativeRouteProposalStatus::Pending => return err!(MgmError::NativeRouteNotPending),
+    }
+    Ok(())
+}
+
+pub fn apply_native_route_verifier_result(
+    profile: &mut ContributorProfile,
+    choice: VerificationChoice,
+    outcome: NativeRouteProposalStatus,
+) -> Result<()> {
+    let correct = matches!(
+        (choice, outcome),
+        (
+            VerificationChoice::Confirm,
+            NativeRouteProposalStatus::Accepted
+        ) | (
+            VerificationChoice::Challenge,
+            NativeRouteProposalStatus::Rejected
+        )
+    );
+    if correct {
+        adjust_reputation(profile, 3)?;
+        checked_increment(&mut profile.correct_verification_count)?;
+    } else {
+        adjust_reputation(profile, -2)?;
+        checked_increment(&mut profile.incorrect_verification_count)?;
+    }
+    Ok(())
 }
 
 pub fn apply_submitter_result(
@@ -333,6 +493,20 @@ mod tests {
         .unwrap()
     }
 
+    fn native_route_proposal(protocol: &ProtocolConfig) -> NativeRouteProposal {
+        new_native_route_proposal(
+            protocol,
+            key(5),
+            8,
+            [7; 32],
+            TravelMode::Microbus,
+            1,
+            1_000,
+            251,
+        )
+        .unwrap()
+    }
+
     #[test]
     fn initializes_protocol_with_safe_thresholds() {
         let config = protocol();
@@ -366,6 +540,138 @@ mod tests {
         assert_eq!(claim.claim_type, ClaimType::FareChange);
         assert_eq!(claim.expiry_timestamp, 4_600);
         assert_eq!(claim.status, ClaimStatus::Pending);
+    }
+
+    #[test]
+    fn creates_bounded_native_route_proposal() {
+        let config = protocol();
+        let proposal = native_route_proposal(&config);
+        assert_eq!(proposal.route_hash, [7; 32]);
+        assert_eq!(proposal.travel_mode, TravelMode::Microbus);
+        assert_eq!(proposal.payload_version, 1);
+        assert_eq!(proposal.expiry_timestamp, 4_600);
+        assert!(new_native_route_proposal(
+            &config,
+            key(5),
+            9,
+            [0; 32],
+            TravelMode::Walking,
+            1,
+            1_000,
+            1,
+        )
+        .is_err());
+        assert!(new_native_route_proposal(
+            &config,
+            key(5),
+            9,
+            [7; 32],
+            TravelMode::Walking,
+            2,
+            1_000,
+            1,
+        )
+        .is_err());
+    }
+
+    #[test]
+    fn native_route_self_duplicate_expired_and_finalized_verification_fail() {
+        let config = protocol();
+        let mut proposal = native_route_proposal(&config);
+        let submitter = proposal.submitter;
+        assert!(record_native_route_verification(
+            &mut proposal,
+            submitter,
+            VerificationChoice::Confirm,
+            100,
+            1_001,
+        )
+        .is_err());
+        record_native_route_verification(
+            &mut proposal,
+            key(10),
+            VerificationChoice::Confirm,
+            100,
+            1_001,
+        )
+        .unwrap();
+        assert!(record_native_route_verification(
+            &mut proposal,
+            key(10),
+            VerificationChoice::Challenge,
+            100,
+            1_002,
+        )
+        .is_err());
+
+        let mut expired = native_route_proposal(&config);
+        let after_expiry = expired.expiry_timestamp + 1;
+        assert!(record_native_route_verification(
+            &mut expired,
+            key(11),
+            VerificationChoice::Confirm,
+            100,
+            after_expiry,
+        )
+        .is_err());
+
+        let mut finalized = native_route_proposal(&config);
+        finalized.status = NativeRouteProposalStatus::Accepted;
+        assert!(record_native_route_verification(
+            &mut finalized,
+            key(11),
+            VerificationChoice::Confirm,
+            100,
+            1_001,
+        )
+        .is_err());
+    }
+
+    #[test]
+    fn native_route_finalization_enforces_threshold_and_updates_reputation() {
+        let config = protocol();
+        let mut proposal = native_route_proposal(&config);
+        assert!(determine_native_route_outcome(&proposal, &config).is_err());
+        for verifier in [10, 11, 12] {
+            record_native_route_verification(
+                &mut proposal,
+                key(verifier),
+                VerificationChoice::Confirm,
+                100,
+                1_001,
+            )
+            .unwrap();
+        }
+        let outcome = determine_native_route_outcome(&proposal, &config).unwrap();
+        assert_eq!(outcome, NativeRouteProposalStatus::Accepted);
+        let mut submitter = new_profile(proposal.submitter, 1);
+        let mut verifier = new_profile(key(10), 1);
+        apply_native_route_submitter_result(&mut submitter, outcome).unwrap();
+        apply_native_route_verifier_result(&mut verifier, VerificationChoice::Confirm, outcome)
+            .unwrap();
+        assert_eq!(submitter.reputation_score, 110);
+        assert_eq!(verifier.reputation_score, 103);
+        proposal.status = outcome;
+        assert!(determine_native_route_outcome(&proposal, &config).is_err());
+    }
+
+    #[test]
+    fn maximum_native_route_proposal_serialization_fits_account() {
+        let config = protocol();
+        let mut proposal = native_route_proposal(&config);
+        for verifier in 10..26 {
+            record_native_route_verification(
+                &mut proposal,
+                key(verifier),
+                VerificationChoice::Confirm,
+                MAX_VERIFICATION_WEIGHT,
+                1_001,
+            )
+            .unwrap();
+        }
+        let serialized = proposal.try_to_vec().unwrap();
+        assert_eq!(proposal.verification_count, MAX_VERIFICATIONS);
+        assert!(8 + serialized.len() <= NativeRouteProposal::SPACE);
     }
 
     #[test]

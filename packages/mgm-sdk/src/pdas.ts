@@ -62,3 +62,35 @@ export function deriveVerificationPda(
     programId,
   );
 }
+
+export function deriveNativeRouteProposalPda(
+  submitter: PublicKey,
+  proposalId: bigint,
+  programId: PublicKey,
+): [PublicKey, number] {
+  assertU64(proposalId, "Native Route proposal ID");
+  const encodedProposalId = new BinaryWriter().writeU64(proposalId).toBytes();
+  return PublicKey.findProgramAddressSync(
+    [
+      seed(MGM_SEEDS.nativeRouteProposal),
+      submitter.toBytes(),
+      encodedProposalId,
+    ],
+    programId,
+  );
+}
+
+export function deriveNativeRouteVerificationPda(
+  proposal: PublicKey,
+  verifier: PublicKey,
+  programId: PublicKey,
+): [PublicKey, number] {
+  return PublicKey.findProgramAddressSync(
+    [
+      seed(MGM_SEEDS.nativeRouteVerification),
+      proposal.toBytes(),
+      verifier.toBytes(),
+    ],
+    programId,
+  );
+}

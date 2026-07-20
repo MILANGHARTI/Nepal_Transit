@@ -19,7 +19,7 @@ Review `git diff`, the staged file list, and `docs/FINAL_AUDIT.md`. Do not deplo
 
 ## 2. Apply Supabase
 
-Apply migrations `0001` through `0004` in order, then `supabase/seed.sql`. Confirm RLS is enabled, public roles have `SELECT` only, and exactly three demonstration routes exist. Store the service-role key only in the trusted indexer environment.
+Apply migrations `0001` through `0005` in order, then `supabase/seed.sql`. Confirm RLS is enabled, public roles have `SELECT` only, the three audited transit fixtures exist, and all Native Route fixtures are visibly marked demo. Run the seed twice. Store the service-role key only in trusted indexer/Next.js server environments.
 
 ## 3. Deploy and initialize Devnet
 
@@ -62,11 +62,16 @@ NEXT_PUBLIC_SOLANA_RPC_URL=https://api.devnet.solana.com
 NEXT_PUBLIC_MGM_PROGRAM_ID=<verified Devnet program>
 NEXT_PUBLIC_SUPABASE_URL=<project URL>
 NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=<publishable key>
+NEXT_PUBLIC_GOOGLE_MAPS_ENABLED=false
+NEXT_PUBLIC_GOOGLE_MAPS_API_KEY=<restricted browser key when enabled>
+NEXT_PUBLIC_GOOGLE_MAPS_MAP_ID=<map ID when enabled>
 ```
 
 `NEXT_PUBLIC_SITE_URL` is required for a public release and must be the site's HTTPS origin. A missing or invalid value builds safely with a reserved `.invalid` metadata origin and `noindex`; it must not be used for the public deployment.
 
 Leave the program ID blank to use labeled local demo mode. A non-empty invalid ID is shown as a configuration error.
+
+Google is optional. Before setting `NEXT_PUBLIC_GOOGLE_MAPS_ENABLED=true`, enable Maps JavaScript API and Places API (New), attach billing/budget alerts, restrict the browser key to the exact HTTPS deployment origins and only required APIs, and create a map ID. Never use a server key or unrestricted credential in the browser. Test the disabled, missing-key, rejected-key, and configured states.
 
 Build and start with `npm run build` and `npm run start`. Set the hosting health check to `/explore`; no wallet is required.
 
@@ -81,7 +86,7 @@ MGM_PROGRAM_ID=<verified Devnet program>
 SOLANA_DEVNET_RPC_URL=https://api.devnet.solana.com
 ```
 
-Run `npm run index:devnet` after deployment and schedule it in trusted infrastructure. Run it twice to verify idempotency. Account scans do not recover historical transaction signatures.
+The Next.js server requires the same service-role variables for signed comments/reactions and confirmed Native Route publication indexing. Run `npm run index:devnet` after deployment and schedule it in trusted infrastructure. Run it twice to verify idempotency. Account scans do not recover historical transaction signatures.
 
 ## 6. Smoke test and rollback
 

@@ -15,6 +15,10 @@ import type {
   VerificationAccountData,
   VerificationChoice,
   VerificationRecord,
+  TravelMode,
+  NativeRouteProposalAccountData,
+  NativeRouteProposalStatus,
+  NativeRouteVerificationAccountData,
 } from "./types";
 
 const ACCOUNT_DISCRIMINATORS = {
@@ -23,6 +27,10 @@ const ACCOUNT_DISCRIMINATORS = {
   protocol: Uint8Array.from([207, 91, 250, 28, 152, 179, 215, 209]),
   route: Uint8Array.from([135, 89, 73, 184, 33, 21, 243, 86]),
   verification: Uint8Array.from([61, 250, 178, 125, 150, 209, 57, 220]),
+  nativeRouteProposal: Uint8Array.from([69, 29, 27, 233, 141, 6, 0, 135]),
+  nativeRouteVerification: Uint8Array.from([
+    236, 151, 211, 205, 98, 220, 247, 130,
+  ]),
 } as const;
 
 type AccountKind = keyof typeof ACCOUNT_DISCRIMINATORS;
@@ -61,6 +69,29 @@ const claimStatus = (reader: BinaryReader): ClaimStatus =>
     ["pending", "accepted", "rejected"],
     reader.readU8(),
     "claim status",
+  );
+const travelMode = (reader: BinaryReader): TravelMode =>
+  enumValue(
+    [
+      "walking",
+      "bicycle",
+      "motorbike",
+      "car",
+      "bus",
+      "microbus",
+      "tempo",
+      "mixed",
+    ],
+    reader.readU8(),
+    "travel mode",
+  );
+const nativeRouteProposalStatus = (
+  reader: BinaryReader,
+): NativeRouteProposalStatus =>
+  enumValue(
+    ["pending", "accepted", "rejected"],
+    reader.readU8(),
+    "Native Route proposal status",
   );
 
 function claimValue(reader: BinaryReader): ClaimValue {
@@ -209,6 +240,61 @@ export function decodeVerificationAccount(
   const reader = readerFor(data, "verification");
   return {
     claim: reader.readPublicKey(),
+    verifier: reader.readPublicKey(),
+    choice: verificationChoice(reader),
+    verificationWeight: reader.readU64(),
+    timestamp: reader.readI64(),
+    bump: reader.readU8(),
+  };
+}
+
+export function decodeNativeRouteProposal(
+  data: Uint8Array,
+): NativeRouteProposalAccountData {
+  const reader = readerFor(data, "nativeRouteProposal");
+  const submitter = reader.readPublicKey();
+  const proposalId = reader.readU64();
+  const routeHash = reader.readFixed(32);
+  const mode = travelMode(reader);
+  const payloadVersion = reader.readU8();
+  const confirmationWeight = reader.readU64();
+  const challengeWeight = reader.readU64();
+  const verificationCount = reader.readU16();
+  const status = nativeRouteProposalStatus(reader);
+  const creationTimestamp = reader.readI64();
+  const expiryTimestamp = reader.readI64();
+  const recordCount = reader.readU32();
+  const verifications: VerificationRecord[] = [];
+  for (let index = 0; index < recordCount; index += 1) {
+    verifications.push({
+      verifier: reader.readPublicKey(),
+      choice: verificationChoice(reader),
+      weight: reader.readU64(),
+    });
+  }
+  return {
+    submitter,
+    proposalId,
+    routeHash,
+    travelMode: mode,
+    payloadVersion,
+    confirmationWeight,
+    challengeWeight,
+    verificationCount,
+    status,
+    creationTimestamp,
+    expiryTimestamp,
+    verifications,
+    bump: reader.readU8(),
+  };
+}
+
+export function decodeNativeRouteVerification(
+  data: Uint8Array,
+): NativeRouteVerificationAccountData {
+  const reader = readerFor(data, "nativeRouteVerification");
+  return {
+    proposal: reader.readPublicKey(),
     verifier: reader.readPublicKey(),
     choice: verificationChoice(reader),
     verificationWeight: reader.readU64(),

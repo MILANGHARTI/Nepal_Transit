@@ -6,6 +6,8 @@ export const MGM_SEEDS = {
   claim: "claim",
   verification: "verification",
   profile: "profile",
+  nativeRouteProposal: "native-route-proposal",
+  nativeRouteVerification: "native-route-verification",
 } as const;
 
 export const MGM_DEVNET_GENESIS_HASH =

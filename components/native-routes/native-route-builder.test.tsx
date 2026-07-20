@@ -1,0 +1,214 @@
+// @vitest-environment jsdom
+
+import "@testing-library/jest-dom/vitest";
+import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import type { LocationOption } from "@/components/maps/location-selector.web";
+
+import { NativeRouteBuilderWeb } from "./native-route-builder.web";
+
+const mocks = vi.hoisted(() => ({
+  push: vi.fn(),
+  submit: vi.fn(() => ({ ok: true as const })),
+}));
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: mocks.push }),
+}));
+
+vi.mock("@solana/wallet-adapter-react", () => ({
+  useConnection: () => ({ connection: {} }),
+  useWallet: () => ({
+    connected: true,
+    publicKey: {
+      toBase58: () => "8Kd9sGqNwP2fMm4uVYc7Zx1Rb3Lt6AeHjQp5CnWs",
+    },
+  }),
+}));
+
+vi.mock("@/components/wallet/wallet-provider.web", () => ({
+  useMgmWalletStatus: () => ({ networkStatus: "devnet" }),
+}));
+
+vi.mock("@/components/providers/native-route-demo-provider.web", () => ({
+  useNativeRouteDemo: () => ({ submit: mocks.submit }),
+}));
+
+vi.mock("@/components/maps/route-map", () => ({
+  RouteMap: (props: {
+    label: string;
+    onAddPoint?: (point: [number, number]) => void;
+    onMovePoint?: (pointId: string, point: [number, number]) => void;
+  }) => (
+    <div aria-label={props.label}>
+      {props.onAddPoint ? (
+        <>
+          <button
+            type="button"
+            onClick={() => props.onAddPoint?.([85.32, 27.69])}
+          >
+            Add waypoint A
+          </button>
+          <button
+            type="button"
+            onClick={() => props.onAddPoint?.([85.33, 27.68])}
+          >
+            Add waypoint B
+          </button>
+          <button
+            type="button"
+            onClick={() => props.onMovePoint?.("native-origin", [85.31, 27.7])}
+          >
+            Move origin
+          </button>
+        </>
+      ) : null}
+    </div>
+  ),
+}));
+
+vi.mock("@/lib/hashing/native-route", () => ({
+  hashNativeRoutePayloadHex: vi.fn().mockResolvedValue("a".repeat(64)),
+}));
+
+const locations: LocationOption[] = [
+  {
+    id: "ratnapark",
+    label: "Ratnapark",
+    placeId: null,
+    coordinates: [85.3153, 27.7068],
+  },
+  {
+    id: "koteshwor",
+    label: "Koteshwor",
+    placeId: null,
+    coordinates: [85.3497, 27.6786],
+  },
+];
+
+async function reachRouteStep(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(screen.getByRole("button", { name: "Continue" }));
+  await user.click(screen.getByRole("button", { name: /Bus$/ }));
+  await user.click(screen.getByRole("button", { name: "Continue" }));
+  await user.click(
+    screen.getByRole("button", { name: "Add origin and destination" }),
+  );
+}
+
+describe("Native Route builder", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    delete process.env.NEXT_PUBLIC_MGM_PROGRAM_ID;
+  });
+
+  it("validates locations and travel mode before advancing", async () => {
+    const user = userEvent.setup();
+    const view = render(
+      <NativeRouteBuilderWeb
+        locationOptions={locations}
+        initialOrigin=""
+        initialDestination=""
+      />,
+    );
+    await user.click(screen.getByRole("button", { name: "Continue" }));
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Origin and destination are required",
+    );
+
+    view.unmount();
+    render(
+      <NativeRouteBuilderWeb
+        locationOptions={locations}
+        initialOrigin="Ratnapark"
+        initialDestination="Koteshwor"
+      />,
+    );
+    await user.click(screen.getByRole("button", { name: "Continue" }));
+    await user.click(screen.getByRole("button", { name: "Continue" }));
+    expect(screen.getByRole("alert")).toHaveTextContent("Choose a travel mode");
+  });
+
+  it("adds, reorders, removes, and undoes contributor waypoints", async () => {
+    const user = userEvent.setup();
+    render(
+      <NativeRouteBuilderWeb
+        locationOptions={locations}
+        initialOrigin="Ratnapark"
+        initialDestination="Koteshwor"
+      />,
+    );
+    await reachRouteStep(user);
+    await user.click(screen.getByRole("button", { name: "Add waypoint A" }));
+    await user.click(screen.getByRole("button", { name: "Add waypoint B" }));
+    const list = screen.getByRole("list", {
+      name: "Ordered Native Route points",
+    });
+    expect(within(list).getAllByRole("listitem")).toHaveLength(4);
+    await user.click(
+      screen.getByRole("button", { name: "Move Waypoint 2 earlier" }),
+    );
+    expect(screen.getByLabelText("Point 2 label")).toHaveValue("Waypoint 2");
+    await user.click(
+      within(list).getAllByRole("button", { name: "Remove" })[0]!,
+    );
+    expect(within(list).getAllByRole("listitem")).toHaveLength(3);
+    await user.click(screen.getByRole("button", { name: "Undo last change" }));
+    expect(within(list).getAllByRole("listitem")).toHaveLength(4);
+  });
+
+  it("reaches review and publishes only after explicit confirmation", async () => {
+    const user = userEvent.setup();
+    render(
+      <NativeRouteBuilderWeb
+        locationOptions={locations}
+        initialOrigin="Ratnapark"
+        initialDestination="Koteshwor"
+      />,
+    );
+    await reachRouteStep(user);
+    await user.click(screen.getByRole("button", { name: "Move origin" }));
+    await user.click(screen.getByRole("button", { name: "Undo last change" }));
+    await user.clear(screen.getByLabelText("Point 1 label"));
+    await user.type(screen.getByLabelText("Point 1 label"), "Ratnapark East");
+    await user.click(screen.getByRole("button", { name: "Continue" }));
+    await user.type(
+      screen.getByLabelText("Estimated duration (minutes)"),
+      "38",
+    );
+    await user.click(
+      screen.getByRole("button", { name: "Review Native Route" }),
+    );
+    expect(
+      screen.getByLabelText("Native Route review map"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "Ratnapark East → Koteshwor" }),
+    ).toBeInTheDocument();
+    const publish = screen.getByRole("button", {
+      name: "Add to local demonstration",
+    });
+    expect(publish).toBeDisabled();
+    await user.click(screen.getByLabelText(/I reviewed the ordered points/));
+    await user.click(publish);
+    expect(mocks.submit).toHaveBeenCalledOnce();
+    expect(mocks.submit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        origin: expect.objectContaining({
+          label: "Ratnapark East",
+          coordinates: [85.3153, 27.7068],
+        }),
+        routePoints: expect.arrayContaining([
+          expect.objectContaining({
+            label: "Ratnapark East",
+            coordinates: [85.3153, 27.7068],
+          }),
+        ]),
+      }),
+    );
+    expect(mocks.push).toHaveBeenCalledWith(
+      expect.stringMatching(/^\/native-routes\/.+\?created=demo$/),
+    );
+  });
+});

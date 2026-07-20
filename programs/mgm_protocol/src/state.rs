@@ -5,6 +5,8 @@ pub const PROFILE_SEED: &[u8] = b"profile";
 pub const ROUTE_SEED: &[u8] = b"route";
 pub const CLAIM_SEED: &[u8] = b"claim";
 pub const VERIFICATION_SEED: &[u8] = b"verification";
+pub const NATIVE_ROUTE_PROPOSAL_SEED: &[u8] = b"native-route-proposal";
+pub const NATIVE_ROUTE_VERIFICATION_SEED: &[u8] = b"native-route-verification";
 
 pub const MIN_VERIFIERS: u16 = 3;
 pub const MAX_VERIFICATIONS: u16 = 16;
@@ -103,12 +105,60 @@ impl VerificationAccount {
     pub const SPACE: usize = 8 + 32 + 32 + 1 + 8 + 8 + 1;
 }
 
+#[account]
+pub struct NativeRouteProposal {
+    pub submitter: Pubkey,
+    pub proposal_id: u64,
+    pub route_hash: [u8; 32],
+    pub travel_mode: TravelMode,
+    pub payload_version: u8,
+    pub confirmation_weight: u64,
+    pub challenge_weight: u64,
+    pub verification_count: u16,
+    pub status: NativeRouteProposalStatus,
+    pub creation_timestamp: i64,
+    pub expiry_timestamp: i64,
+    pub verifications: Vec<VerificationRecord>,
+    pub bump: u8,
+}
+
+impl NativeRouteProposal {
+    // The record vector is bounded to MAX_VERIFICATIONS by program rules.
+    pub const SPACE: usize = 1_024;
+}
+
+#[account]
+pub struct NativeRouteVerificationAccount {
+    pub proposal: Pubkey,
+    pub verifier: Pubkey,
+    pub choice: VerificationChoice,
+    pub verification_weight: u64,
+    pub timestamp: i64,
+    pub bump: u8,
+}
+
+impl NativeRouteVerificationAccount {
+    pub const SPACE: usize = 8 + 32 + 32 + 1 + 8 + 8 + 1;
+}
+
 #[derive(AnchorSerialize, AnchorDeserialize, Clone, Copy, Debug, PartialEq, Eq)]
 pub enum RouteStatus {
     Unknown,
     Active,
     Inactive,
     Delayed,
+}
+
+#[derive(AnchorSerialize, AnchorDeserialize, Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TravelMode {
+    Walking,
+    Bicycle,
+    Motorbike,
+    Car,
+    Bus,
+    Microbus,
+    Tempo,
+    Mixed,
 }
 
 #[derive(AnchorSerialize, AnchorDeserialize, Clone, Copy, Debug, PartialEq, Eq)]
@@ -185,6 +235,13 @@ pub enum ClaimStatus {
 }
 
 #[derive(AnchorSerialize, AnchorDeserialize, Clone, Copy, Debug, PartialEq, Eq)]
+pub enum NativeRouteProposalStatus {
+    Pending,
+    Accepted,
+    Rejected,
+}
+
+#[derive(AnchorSerialize, AnchorDeserialize, Clone, Copy, Debug, PartialEq, Eq)]
 pub struct VerificationRecord {
     pub verifier: Pubkey,
     pub choice: VerificationChoice,
@@ -240,6 +297,35 @@ pub struct ClaimFinalized {
     pub claim: Pubkey,
     pub route: Pubkey,
     pub status: ClaimStatus,
+    pub confirmation_weight: u64,
+    pub challenge_weight: u64,
+    pub verification_count: u16,
+}
+
+#[event]
+pub struct NativeRouteProposed {
+    pub proposal: Pubkey,
+    pub submitter: Pubkey,
+    pub proposal_id: u64,
+    pub route_hash: [u8; 32],
+    pub travel_mode: TravelMode,
+    pub payload_version: u8,
+    pub expiry_timestamp: i64,
+}
+
+#[event]
+pub struct NativeRouteVerified {
+    pub proposal: Pubkey,
+    pub verifier: Pubkey,
+    pub choice: VerificationChoice,
+    pub weight: u64,
+    pub verification_count: u16,
+}
+
+#[event]
+pub struct NativeRouteFinalized {
+    pub proposal: Pubkey,
+    pub status: NativeRouteProposalStatus,
     pub confirmation_weight: u64,
     pub challenge_weight: u64,
     pub verification_count: u16,

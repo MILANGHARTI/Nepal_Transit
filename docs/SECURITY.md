@@ -6,6 +6,7 @@
 - Supabase is a public read index plus off-chain route/search data.
 - The browser is untrusted. Client-side disabling is usability only; the program enforces security.
 - Local demo state is simulated, tab-local, unsigned, and visibly labeled.
+- Google Maps/Places is an optional browser display/search provider and has no authority over MGM trust state.
 
 ## Verified protocol protections
 
@@ -20,6 +21,14 @@
 - Claim account serialization is tested at the 16-verification maximum.
 - No reward instruction exists, so reward replay is not applicable.
 
+The same protections apply to dedicated Native Route proposals: deterministic proposal/verification PDAs, submitter signer, immutable nonzero hash, version/mode bounds, self/duplicate/expired/final rejection, three-wallet plus weight threshold, repeated-finalization rejection, constrained remaining profiles, checked counters, and reputation clamped to 1–1,000. Rust rules and the temporary-validator integration exercise accepted and rejected outcomes without weakening the existing claims.
+
+## Off-chain write security
+
+Browser Supabase roles are read-only. A hosted comment, reaction, deletion, or report is accepted only when the server verifies a fresh Ed25519 signature from the claimed Solana wallet over a versioned canonical message. A UUID nonce is consumed once, timestamps expire after five minutes, comments have a database-enforced cooldown, reaction/report pairs are unique, and a comment author cannot self-like. Report-threshold comments and mutation nonces are excluded from public reads. React safely escapes displayed text; Zod and SQL reject empty, overlong, markup, or `javascript:` comment content.
+
+Live Native Route publication indexing does not trust a client-supplied signature string. The server verifies Devnet genesis, executable program owner, proposal owner/discriminator/PDA, submitter, payload hash/version/mode, confirmed signature status, and that the transaction contains both the program and proposal accounts before storing chain fields. The scheduled indexer independently reconciles the same account data.
+
 ## Secrets
 
 Never commit or expose:
@@ -29,6 +38,7 @@ Never commit or expose:
 - Supabase service-role keys
 - local `.env` files
 - CI/deployment credentials
+- unrestricted Google Maps browser keys
 
 The repository ignores environment files and `*-keypair.json`. `.env.example` contains names and public defaults only. Run a staged secret scan before every release.
 
@@ -37,6 +47,8 @@ Production metadata uses the configured `NEXT_PUBLIC_SITE_URL`. Missing or inval
 ## Privacy
 
 Raw GPS, route geometry, photographs, free-form notes, and personal travel history stay off-chain. Wallet addresses and signed actions are public and pseudonymous, not anonymous. MGM collects no name, email, phone number, password, or government identity for the MVP.
+
+MGM never requests live location, runs no background tracking, and stores no Google map tiles or Google-generated directions response. Retain only Place IDs where useful; treat labels and ordered coordinates as contributor-reviewed MGM payload data. Restrict the Google browser key by HTTPS origin and API, keep billing alerts enabled, and rotate it if abused.
 
 ## Incident response
 

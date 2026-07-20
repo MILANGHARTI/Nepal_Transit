@@ -24,3 +24,27 @@ External release steps:
 - configure a Git remote and push `release/mvp-audit`
 
 The inactive Expo/reward prototype remains excluded and is not part of the release. It was preserved because the newly initialized repository has no history proving safe deletion.
+
+## Google Maps and Native Routes — 2026-07-20
+
+Status: feature implementation and local automated verification complete; real Google credentials, a browser-wallet extension, live Devnet deployment, hosted Supabase, and a public deployment remain external checks.
+
+Completed:
+
+- provider-neutral route maps with optional Google Maps, Places API (New), Advanced Markers, explicit loading/error/configuration states, and MapLibre/OpenStreetMap fallback
+- trust-ranked Explore page with location selectors, travel-mode filters, all requested sorts, synchronized cards/map, ordered text points, and honest no-result contribution link
+- Zod-validated five-step Native Route builder with manual locations, maximum 25 ordered points, map add/drag hooks, reorder/remove/undo/clear, travel details, review, and one final publication action
+- canonical version-1 Native Route hashing and two visibly labeled local fixture proposals
+- dedicated Anchor proposal/verification/finalization accounts and instructions, SDK encoders/decoders/PDAs, confirmed Devnet browser actions, and trusted indexer support
+- migration `0005_native_routes.sql` with RLS, public read-only tables, constraints, immutable hashes, reaction/report/comment triggers, cooldowns, replay nonces, and idempotent seed rows
+- wallet-signed hosted comments, likes/dislikes/change/remove, delete-own, report, optimistic rollback, and collapsed moderation display
+- 20 Vitest files / 83 tests, 20 Rust tests, production build, and expanded temporary-validator integration flow passing locally
+- About, setup, architecture, database, blockchain, security, testing, demo, roadmap, and implementation-report updates
+
+Preserved boundaries:
+
+- existing route-change claims and their on-chain behavior remain intact
+- browsing and fallback maps work without a wallet, Google, or Supabase credentials
+- geometry, detailed places, comments, reactions, and personal travel history remain off-chain
+- demo mode is unsigned, free, tab-local, and visibly labeled
+- no token, reward, MGM fee, mainnet, live GPS, native app, or Google-generated navigation storage was added

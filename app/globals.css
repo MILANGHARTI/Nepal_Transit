@@ -97,6 +97,7 @@ html {
 body {
   min-height: 100%;
   margin: 0;
+  overflow-x: clip;
   background:
     radial-gradient(circle at 8% 4%, rgb(180 35 59 / 7%), transparent 24rem),
     var(--canvas);
@@ -209,6 +210,21 @@ a {
   color: var(--ink);
   font-weight: 700;
   box-shadow: var(--shadow) !important;
+}
+
+.gm-style img {
+  max-width: none;
+}
+
+.mgm-place-autocomplete {
+  display: block;
+  width: 100%;
+  min-height: 3rem;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  background: white;
+  color: var(--ink);
+  font: inherit;
 }
 
 .mobile-menu[open] summary span:last-child {

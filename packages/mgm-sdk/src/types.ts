@@ -5,6 +5,16 @@ export type StopChangeAction = "added" | "missing";
 export type CrowdLevel = "low" | "moderate" | "high";
 export type VerificationChoice = "confirm" | "challenge";
 export type ClaimStatus = "pending" | "accepted" | "rejected";
+export type TravelMode =
+  | "walking"
+  | "bicycle"
+  | "motorbike"
+  | "car"
+  | "bus"
+  | "microbus"
+  | "tempo"
+  | "mixed";
+export type NativeRouteProposalStatus = "pending" | "accepted" | "rejected";
 
 export type ClaimValue =
   | { kind: "fareChange"; amountPaisa: bigint }
@@ -73,6 +83,31 @@ export interface ClaimAccountData {
 
 export interface VerificationAccountData {
   claim: PublicKey;
+  verifier: PublicKey;
+  choice: VerificationChoice;
+  verificationWeight: bigint;
+  timestamp: bigint;
+  bump: number;
+}
+
+export interface NativeRouteProposalAccountData {
+  submitter: PublicKey;
+  proposalId: bigint;
+  routeHash: Uint8Array;
+  travelMode: TravelMode;
+  payloadVersion: number;
+  confirmationWeight: bigint;
+  challengeWeight: bigint;
+  verificationCount: number;
+  status: NativeRouteProposalStatus;
+  creationTimestamp: bigint;
+  expiryTimestamp: bigint;
+  verifications: VerificationRecord[];
+  bump: number;
+}
+
+export interface NativeRouteVerificationAccountData {
+  proposal: PublicKey;
   verifier: PublicKey;
   choice: VerificationChoice;
   verificationWeight: bigint;

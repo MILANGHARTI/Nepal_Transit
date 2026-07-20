@@ -59,3 +59,17 @@ Status: completed locally with documented external deployment limitations.
 - public website deployment, README, and three-minute demo flow
 
 Do not begin a later milestone until the current milestone's checks and unresolved issues are reported.
+
+## Milestone 8 — optional maps and Native Routes
+
+Status: implementation and local verification complete; external Google, hosted Supabase, live Devnet, wallet-extension, and public-deployment checks remain configuration-dependent.
+
+- optional Google Maps JavaScript/Places API (New) with MapLibre fallback
+- synchronized Explore ranking, travel-mode filters, sorting, and honest no-result state
+- five-step Native Route builder with ordered editable waypoints and canonical hashing
+- dedicated Anchor proposal, verification, and finalization instructions
+- SDK, confirmed-account indexer, versioned migration, and idempotent demo seed
+- wallet-signed comments, likes/dislikes, deletion, reports, cooldown, and replay protection
+- accessibility, responsive layout, tests, documentation, and three-minute demo update
+
+No Google directions response, live GPS, custom token, reward, payment, mainnet flow, or native application was added.

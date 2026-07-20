@@ -26,6 +26,7 @@
     "program:test:integration": "sh scripts/run-anchor-integration.sh"
   },
   "dependencies": {
+    "@googlemaps/js-api-loader": "^2.1.1",
     "@hookform/resolvers": "5.4.0",
     "@solana/wallet-adapter-base": "0.9.27",
     "@solana/wallet-adapter-react": "0.15.39",
@@ -39,6 +40,7 @@
     "react": "19.2.7",
     "react-dom": "19.2.7",
     "react-hook-form": "7.81.0",
+    "server-only": "^0.0.1",
     "zod": "4.4.3"
   },
   "devDependencies": {
@@ -47,6 +49,7 @@
     "@testing-library/jest-dom": "6.9.1",
     "@testing-library/react": "16.3.2",
     "@testing-library/user-event": "14.6.1",
+    "@types/google.maps": "^3.65.2",
     "@types/node": "25.0.10",
     "@types/react": "19.2.17",
     "@types/react-dom": "19.2.3",

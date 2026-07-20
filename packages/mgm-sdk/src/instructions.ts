@@ -19,6 +19,7 @@ import type {
   RouteStatus,
   StopChangeAction,
   VerificationChoice,
+  TravelMode,
 } from "./types";
 
 const DISCRIMINATORS = {
@@ -29,6 +30,9 @@ const DISCRIMINATORS = {
   registerRoute: Uint8Array.from([61, 66, 245, 178, 80, 255, 23, 250]),
   setProtocolPaused: Uint8Array.from([47, 62, 75, 69, 166, 0, 147, 157]),
   verifyClaim: Uint8Array.from([35, 121, 58, 82, 51, 132, 99, 113]),
+  proposeNativeRoute: Uint8Array.from([4, 100, 239, 26, 1, 19, 220, 169]),
+  verifyNativeRoute: Uint8Array.from([85, 201, 132, 128, 138, 27, 109, 75]),
+  finalizeNativeRoute: Uint8Array.from([213, 246, 164, 121, 186, 143, 42, 110]),
 } as const;
 
 const readonly = (pubkey: PublicKey, isSigner = false): AccountMeta => ({
@@ -311,5 +315,117 @@ export function finalizeClaimInstruction(
       ...accounts.verifierProfiles.map((profile) => writable(profile)),
     ],
     DISCRIMINATORS.finalizeClaim,
+  );
+}
+
+export function proposeNativeRouteInstruction(
+  programId: PublicKey,
+  accounts: {
+    protocol: PublicKey;
+    submitterProfile: PublicKey;
+    proposal: PublicKey;
+    submitter: PublicKey;
+  },
+  args: {
+    proposalId: bigint;
+    routeHash: Uint8Array;
+    travelMode: TravelMode;
+    payloadVersion: number;
+  },
+): TransactionInstruction {
+  assertU64(args.proposalId, "Native Route proposal ID");
+  assertNonzeroHash(args.routeHash, "Native Route hash");
+  if (args.payloadVersion !== 1) {
+    throw new RangeError("Native Route payload version must be 1.");
+  }
+  const data = new BinaryWriter()
+    .writeU64(args.proposalId)
+    .writeFixed(args.routeHash, 32, "Native Route hash")
+    .writeU8(
+      enumIndex<TravelMode>(
+        args.travelMode,
+        [
+          "walking",
+          "bicycle",
+          "motorbike",
+          "car",
+          "bus",
+          "microbus",
+          "tempo",
+          "mixed",
+        ],
+        "travel mode",
+      ),
+    )
+    .writeU8(args.payloadVersion)
+    .toBytes();
+  return instruction(
+    programId,
+    [
+      readonly(accounts.protocol),
+      writable(accounts.submitterProfile),
+      writable(accounts.proposal),
+      writable(accounts.submitter, true),
+      readonly(SystemProgram.programId),
+    ],
+    DISCRIMINATORS.proposeNativeRoute,
+    data,
+  );
+}
+
+export function verifyNativeRouteInstruction(
+  programId: PublicKey,
+  accounts: {
+    protocol: PublicKey;
+    proposal: PublicKey;
+    verifierProfile: PublicKey;
+    verification: PublicKey;
+    verifier: PublicKey;
+  },
+  choice: VerificationChoice,
+): TransactionInstruction {
+  return instruction(
+    programId,
+    [
+      readonly(accounts.protocol),
+      writable(accounts.proposal),
+      readonly(accounts.verifierProfile),
+      writable(accounts.verification),
+      writable(accounts.verifier, true),
+      readonly(SystemProgram.programId),
+    ],
+    DISCRIMINATORS.verifyNativeRoute,
+    new BinaryWriter()
+      .writeU8(
+        enumIndex<VerificationChoice>(
+          choice,
+          ["confirm", "challenge"],
+          "verification choice",
+        ),
+      )
+      .toBytes(),
+  );
+}
+
+export function finalizeNativeRouteInstruction(
+  programId: PublicKey,
+  accounts: {
+    protocol: PublicKey;
+    proposal: PublicKey;
+    submitterProfile: PublicKey;
+    finalizer: PublicKey;
+    verifierProfiles: PublicKey[];
+  },
+): TransactionInstruction {
+  return instruction(
+    programId,
+    [
+      readonly(accounts.protocol),
+      writable(accounts.proposal),
+      writable(accounts.submitterProfile),
+      readonly(accounts.finalizer, true),
+      ...accounts.verifierProfiles.map((profile) => writable(profile)),
+    ],
+    DISCRIMINATORS.finalizeNativeRoute,
   );
 }

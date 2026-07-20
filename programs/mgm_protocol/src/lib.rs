@@ -184,6 +184,124 @@ pub mod mgm_protocol {
         });
         Ok(())
     }
+
+    pub fn propose_native_route(
+        ctx: Context<ProposeNativeRoute>,
+        proposal_id: u64,
+        route_hash: [u8; 32],
+        travel_mode: TravelMode,
+        payload_version: u8,
+    ) -> Result<()> {
+        let now = Clock::get()?.unix_timestamp;
+        let proposal = new_native_route_proposal(
+            &ctx.accounts.protocol,
+            ctx.accounts.submitter.key(),
+            proposal_id,
+            route_hash,
+            travel_mode,
+            payload_version,
+            now,
+            ctx.bumps.proposal,
+        )?;
+        checked_increment(&mut ctx.accounts.submitter_profile.submitted_claim_count)?;
+        ctx.accounts.proposal.set_inner(proposal);
+
+        emit!(NativeRouteProposed {
+            proposal: ctx.accounts.proposal.key(),
+            submitter: ctx.accounts.submitter.key(),
+            proposal_id,
+            route_hash,
+            travel_mode,
+            payload_version,
+            expiry_timestamp: ctx.accounts.proposal.expiry_timestamp,
+        });
+        Ok(())
+    }
+
+    pub fn verify_native_route(
+        ctx: Context<VerifyNativeRoute>,
+        choice: VerificationChoice,
+    ) -> Result<()> {
+        ensure_protocol_active(&ctx.accounts.protocol)?;
+        let now = Clock::get()?.unix_timestamp;
+        let weight = verification_weight(ctx.accounts.verifier_profile.reputation_score);
+        record_native_route_verification(
+            &mut ctx.accounts.proposal,
+            ctx.accounts.verifier.key(),
+            choice,
+            weight,
+            now,
+        )?;
+        ctx.accounts
+            .verification
+            .set_inner(NativeRouteVerificationAccount {
+                proposal: ctx.accounts.proposal.key(),
+                verifier: ctx.accounts.verifier.key(),
+                choice,
+                verification_weight: weight,
+                timestamp: now,
+                bump: ctx.bumps.verification,
+            });
+
+        emit!(NativeRouteVerified {
+            proposal: ctx.accounts.proposal.key(),
+            verifier: ctx.accounts.verifier.key(),
+            choice,
+            weight,
+            verification_count: ctx.accounts.proposal.verification_count,
+        });
+        Ok(())
+    }
+
+    pub fn finalize_native_route<'info>(
+        ctx: Context<'_, '_, '_, 'info, FinalizeNativeRoute<'info>>,
+    ) -> Result<()> {
+        let outcome =
+            determine_native_route_outcome(&ctx.accounts.proposal, &ctx.accounts.protocol)?;
+        let records = ctx.accounts.proposal.verifications.clone();
+        require!(
+            ctx.remaining_accounts.len() == records.len(),
+            MgmError::MissingVerifierProfile
+        );
+        apply_native_route_submitter_result(&mut ctx.accounts.submitter_profile, outcome)?;
+
+        for (profile_info, record) in ctx.remaining_accounts.iter().zip(records.iter()) {
+            require!(profile_info.is_writable, MgmError::ProfileNotWritable);
+            require_keys_eq!(
+                *profile_info.owner,
+                crate::ID,
+                MgmError::InvalidVerifierProfile
+            );
+            let (expected_profile, _) =
+                Pubkey::find_program_address(&[PROFILE_SEED, record.verifier.as_ref()], &crate::ID);
+            require_keys_eq!(
+                expected_profile,
+                *profile_info.key,
+                MgmError::InvalidVerifierProfile
+            );
+            let mut data = profile_info.try_borrow_mut_data()?;
+            let mut source: &[u8] = &data;
+            let mut profile = ContributorProfile::try_deserialize(&mut source)?;
+            require_keys_eq!(
+                profile.wallet,
+                record.verifier,
+                MgmError::InvalidVerifierProfile
+            );
+            apply_native_route_verifier_result(&mut profile, record.choice, outcome)?;
+            let mut destination: &mut [u8] = &mut data;
+            profile.try_serialize(&mut destination)?;
+        }
+
+        ctx.accounts.proposal.status = outcome;
+        emit!(NativeRouteFinalized {
+            proposal: ctx.accounts.proposal.key(),
+            status: outcome,
+            confirmation_weight: ctx.accounts.proposal.confirmation_weight,
+            challenge_weight: ctx.accounts.proposal.challenge_weight,
+            verification_count: ctx.accounts.proposal.verification_count,
+        });
+        Ok(())
+    }
 }
 
 #[derive(Accounts)]
@@ -343,6 +461,96 @@ pub struct FinalizeClaim<'info> {
         seeds = [PROFILE_SEED, claim.submitter.as_ref()],
         bump = submitter_profile.bump,
         constraint = submitter_profile.wallet == claim.submitter @ MgmError::AccountMismatch
+    )]
+    pub submitter_profile: Account<'info, ContributorProfile>,
+    pub finalizer: Signer<'info>,
+}
+
+#[derive(Accounts)]
+#[instruction(proposal_id: u64)]
+pub struct ProposeNativeRoute<'info> {
+    #[account(seeds = [PROTOCOL_SEED], bump = protocol.bump)]
+    pub protocol: Account<'info, ProtocolConfig>,
+    #[account(
+        mut,
+        seeds = [PROFILE_SEED, submitter.key().as_ref()],
+        bump = submitter_profile.bump,
+        constraint = submitter_profile.wallet == submitter.key() @ MgmError::AccountMismatch
+    )]
+    pub submitter_profile: Account<'info, ContributorProfile>,
+    #[account(
+        init,
+        payer = submitter,
+        space = NativeRouteProposal::SPACE,
+        seeds = [
+            NATIVE_ROUTE_PROPOSAL_SEED,
+            submitter.key().as_ref(),
+            proposal_id.to_le_bytes().as_ref()
+        ],
+        bump
+    )]
+    pub proposal: Account<'info, NativeRouteProposal>,
+    #[account(mut)]
+    pub submitter: Signer<'info>,
+    pub system_program: Program<'info, System>,
+}
+
+#[derive(Accounts)]
+pub struct VerifyNativeRoute<'info> {
+    #[account(seeds = [PROTOCOL_SEED], bump = protocol.bump)]
+    pub protocol: Account<'info, ProtocolConfig>,
+    #[account(
+        mut,
+        seeds = [
+            NATIVE_ROUTE_PROPOSAL_SEED,
+            proposal.submitter.as_ref(),
+            proposal.proposal_id.to_le_bytes().as_ref()
+        ],
+        bump = proposal.bump
+    )]
+    pub proposal: Account<'info, NativeRouteProposal>,
+    #[account(
+        seeds = [PROFILE_SEED, verifier.key().as_ref()],
+        bump = verifier_profile.bump,
+        constraint = verifier_profile.wallet == verifier.key() @ MgmError::AccountMismatch
+    )]
+    pub verifier_profile: Account<'info, ContributorProfile>,
+    #[account(
+        init,
+        payer = verifier,
+        space = NativeRouteVerificationAccount::SPACE,
+        seeds = [
+            NATIVE_ROUTE_VERIFICATION_SEED,
+            proposal.key().as_ref(),
+            verifier.key().as_ref()
+        ],
+        bump
+    )]
+    pub verification: Account<'info, NativeRouteVerificationAccount>,
+    #[account(mut)]
+    pub verifier: Signer<'info>,
+    pub system_program: Program<'info, System>,
+}
+
+#[derive(Accounts)]
+pub struct FinalizeNativeRoute<'info> {
+    #[account(seeds = [PROTOCOL_SEED], bump = protocol.bump)]
+    pub protocol: Account<'info, ProtocolConfig>,
+    #[account(
+        mut,
+        seeds = [
+            NATIVE_ROUTE_PROPOSAL_SEED,
+            proposal.submitter.as_ref(),
+            proposal.proposal_id.to_le_bytes().as_ref()
+        ],
+        bump = proposal.bump
+    )]
+    pub proposal: Account<'info, NativeRouteProposal>,
+    #[account(
+        mut,
+        seeds = [PROFILE_SEED, proposal.submitter.as_ref()],
+        bump = submitter_profile.bump,
+        constraint = submitter_profile.wallet == proposal.submitter @ MgmError::AccountMismatch
     )]
     pub submitter_profile: Account<'info, ContributorProfile>,
     pub finalizer: Signer<'info>,

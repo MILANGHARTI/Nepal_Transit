@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 
 import { VerificationBoardWeb } from "@/components/claims/verification-board.web";
+import { NativeRouteVerificationBoardWeb } from "@/components/native-routes/native-route-verification-board.web";
 import { DemoDataWarning } from "@/components/ui/demo-data-warning";
 import { getClaimIndex } from "@/features/claims/repository";
+import { getNativeRoutes } from "@/features/native-routes/repository";
 
 export const metadata: Metadata = { title: "Verify claims" };
 
@@ -11,7 +13,10 @@ export default async function VerifyPage({
 }: {
   searchParams: Promise<{ created?: string }>;
 }) {
-  const result = await getClaimIndex();
+  const [result, nativeResult] = await Promise.all([
+    getClaimIndex(),
+    getNativeRoutes(),
+  ]);
   const createdDemo = (await searchParams).created === "demo";
   return (
     <main id="main-content">
@@ -39,6 +44,18 @@ export default async function VerifyPage({
           indexedClaims={result.claims}
           createdDemo={createdDemo}
         />
+      </section>
+      <section className="border-t border-[var(--line)] bg-[var(--canvas)] py-16">
+        <div className="page-shell">
+          {nativeResult.notice ? (
+            <p className="mb-4 text-xs text-[var(--ink-soft)]">
+              {nativeResult.notice}
+            </p>
+          ) : null}
+          <NativeRouteVerificationBoardWeb
+            indexedRoutes={nativeResult.routes}
+          />
+        </div>
       </section>
     </main>
   );

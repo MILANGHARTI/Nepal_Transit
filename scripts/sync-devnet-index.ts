@@ -6,10 +6,13 @@ import {
   assertDevnetConnection,
   decodeClaimAccount,
   decodeContributorProfile,
+  decodeNativeRouteProposal,
+  decodeNativeRouteVerification,
   decodeRouteAccount,
   decodeVerificationAccount,
   deriveRoutePda,
   type ClaimValue,
+  type NativeRouteProposalAccountData,
 } from "../packages/mgm-sdk/src/index";
 
 const environmentSchema = z.object({
@@ -26,6 +29,12 @@ const routeRowSchema = z.object({
   id: z.string(),
   route_hash: z.string().regex(/^[0-9a-f]{64}$/),
   chain_address: z.string().nullable(),
+});
+
+const nativeRouteRowSchema = z.object({
+  id: z.string().uuid(),
+  canonical_payload_hash: z.string().regex(/^[0-9a-f]{64}$/),
+  chain_proposal_address: z.string().nullable(),
 });
 
 const hex = (bytes: Uint8Array) => Buffer.from(bytes).toString("hex");
@@ -80,6 +89,35 @@ function displayValue(value: ClaimValue): string {
   }
 }
 
+function indexedNativeRouteStatus(
+  status: NativeRouteProposalAccountData["status"],
+) {
+  return status === "accepted"
+    ? "verified"
+    : status === "rejected"
+      ? "rejected"
+      : "pending";
+}
+
+function indexedNativeRouteTrustScore(
+  status: NativeRouteProposalAccountData["status"],
+  confirmations: number,
+  challenges: number,
+  submitterReputation: number,
+) {
+  const total = confirmations + challenges;
+  const ratio = total === 0 ? 0 : confirmations / total;
+  const statusScore =
+    status === "accepted" ? 70 : status === "rejected" ? 5 : 15;
+  return Math.max(
+    0,
+    Math.min(
+      100,
+      Math.round(statusScore + ratio * 20 + (submitterReputation / 1_000) * 10),
+    ),
+  );
+}
+
 async function main() {
   const env = environmentSchema.parse({
     SUPABASE_URL: process.env.SUPABASE_URL,
@@ -101,11 +139,19 @@ async function main() {
     env.SUPABASE_SERVICE_ROLE_KEY,
     { auth: { persistSession: false, autoRefreshToken: false } },
   );
-  const routeResponse = await supabase
-    .from("routes")
-    .select("id,route_hash,chain_address");
+  const [routeResponse, nativeRouteResponse] = await Promise.all([
+    supabase.from("routes").select("id,route_hash,chain_address"),
+    supabase
+      .from("native_routes")
+      .select("id,canonical_payload_hash,chain_proposal_address")
+      .eq("is_demo", false),
+  ]);
   if (routeResponse.error) throw routeResponse.error;
+  if (nativeRouteResponse.error) throw nativeRouteResponse.error;
   const routes = z.array(routeRowSchema).parse(routeResponse.data);
+  const nativeRoutes = z
+    .array(nativeRouteRowSchema)
+    .parse(nativeRouteResponse.data);
   const routeByAddress = new Map<string, string>();
   for (const route of routes) {
     const [address] = deriveRoutePda(hashBytes(route.route_hash), programId);
@@ -117,6 +163,9 @@ async function main() {
     }
     routeByAddress.set(base58, route.id);
   }
+  const nativeRouteByHash = new Map(
+    nativeRoutes.map((route) => [route.canonical_payload_hash, route]),
+  );
 
   const response = await connection.getProgramAccounts(programId, {
     commitment: "confirmed",
@@ -125,6 +174,7 @@ async function main() {
   const slot = response.context.slot;
   const observedAt = new Date().toISOString();
   const profiles: Array<Record<string, unknown>> = [];
+  const profileReputationByWallet = new Map<string, number>();
   const claims: Array<Record<string, unknown>> = [];
   const routeSnapshots: Array<{
     id: string;
@@ -133,6 +183,18 @@ async function main() {
   const pendingVerifications: Array<{
     address: string;
     claimAddress: string;
+    wallet: string;
+    choice: string;
+    weight: string;
+    createdAt: string;
+  }> = [];
+  const nativeProposals: Array<{
+    address: string;
+    data: NativeRouteProposalAccountData;
+  }> = [];
+  const pendingNativeVerifications: Array<{
+    address: string;
+    proposalAddress: string;
     wallet: string;
     choice: string;
     weight: string;
@@ -156,6 +218,10 @@ async function main() {
         chain_updated_at: observedAt,
         updated_at: observedAt,
       });
+      profileReputationByWallet.set(
+        profile.wallet.toBase58(),
+        profile.reputationScore,
+      );
       continue;
     } catch {}
 
@@ -226,6 +292,31 @@ async function main() {
           "Verification timestamp",
         ),
       });
+      continue;
+    } catch {}
+
+    try {
+      const proposal = decodeNativeRouteProposal(data);
+      nativeProposals.push({
+        address: entry.pubkey.toBase58(),
+        data: proposal,
+      });
+      continue;
+    } catch {}
+
+    try {
+      const verification = decodeNativeRouteVerification(data);
+      pendingNativeVerifications.push({
+        address: entry.pubkey.toBase58(),
+        proposalAddress: verification.proposal.toBase58(),
+        wallet: verification.verifier.toBase58(),
+        choice: verification.choice,
+        weight: verification.verificationWeight.toString(),
+        createdAt: unixTimestamp(
+          verification.timestamp,
+          "Native Route verification timestamp",
+        ),
+      });
     } catch {}
   }
 
@@ -280,8 +371,93 @@ async function main() {
     if (result.error) throw result.error;
   }
 
+  const nativeRouteIdByProposal = new Map<string, string>();
+  let indexedNativeProposalCount = 0;
+  for (const proposal of nativeProposals) {
+    const hash = hex(proposal.data.routeHash);
+    const route = nativeRouteByHash.get(hash);
+    if (!route) continue;
+    if (!route.chain_proposal_address) continue;
+    if (route.chain_proposal_address !== proposal.address) {
+      throw new Error(
+        `Native Route ${route.id} has a chain address that does not match its canonical hash proposal.`,
+      );
+    }
+    nativeRouteIdByProposal.set(proposal.address, route.id);
+    const confirmations = proposal.data.verifications.filter(
+      (record) => record.choice === "confirm",
+    ).length;
+    const challenges = proposal.data.verifications.filter(
+      (record) => record.choice === "challenge",
+    ).length;
+    const lastConfirmedAt = pendingNativeVerifications
+      .filter(
+        (verification) =>
+          verification.proposalAddress === proposal.address &&
+          verification.choice === "confirm",
+      )
+      .map((verification) => verification.createdAt)
+      .sort()
+      .at(-1);
+    const submitterWallet = proposal.data.submitter.toBase58();
+    const submitterReputation =
+      profileReputationByWallet.get(submitterWallet) ?? 100;
+    const values: Record<string, unknown> = {
+      chain_proposal_address: proposal.address,
+      submitter_wallet: submitterWallet,
+      submitter_reputation: submitterReputation,
+      status: indexedNativeRouteStatus(proposal.data.status),
+      confirmation_count: confirmations,
+      challenge_count: challenges,
+      trust_score: indexedNativeRouteTrustScore(
+        proposal.data.status,
+        confirmations,
+        challenges,
+        submitterReputation,
+      ),
+      source_slot: slot,
+      chain_updated_at: observedAt,
+      updated_at: observedAt,
+    };
+    if (lastConfirmedAt) {
+      values.last_confirmed_at = lastConfirmedAt;
+    }
+    const result = await supabase
+      .from("native_routes")
+      .update(values)
+      .eq("id", route.id);
+    if (result.error) throw result.error;
+    indexedNativeProposalCount += 1;
+  }
+
+  const nativeVerifications = pendingNativeVerifications.flatMap(
+    (verification) => {
+      const routeId = nativeRouteIdByProposal.get(verification.proposalAddress);
+      if (!routeId) return [];
+      return [
+        {
+          chain_address: verification.address,
+          route_id: routeId,
+          proposal_address: verification.proposalAddress,
+          verifier_wallet: verification.wallet,
+          choice: verification.choice,
+          weight: verification.weight,
+          created_at: verification.createdAt,
+          source_slot: slot,
+          chain_updated_at: observedAt,
+        },
+      ];
+    },
+  );
+  if (nativeVerifications.length > 0) {
+    const result = await supabase
+      .from("native_route_verifications")
+      .upsert(nativeVerifications, { onConflict: "chain_address" });
+    if (result.error) throw result.error;
+  }
+
   process.stdout.write(
-    `Indexed confirmed Devnet slot ${slot}: ${routeSnapshots.length} routes, ${profiles.length} profiles, ${claims.length} claims, ${verifications.length} verifications.\n`,
+    `Indexed confirmed Devnet slot ${slot}: ${routeSnapshots.length} routes, ${profiles.length} profiles, ${claims.length} claims, ${verifications.length} claim verifications, ${indexedNativeProposalCount} Native Route proposals, ${nativeVerifications.length} Native Route verifications.\n`,
   );
 }
 

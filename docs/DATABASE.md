@@ -10,22 +10,39 @@ Apply these files in order:
 2. `0002_route_details.sql` — route service fields and indexes.
 3. `0003_chain_index_sync.sql` — source slots and chain observation timestamps.
 4. `0004_release_integrity.sql` — canonical hash/address/signature checks, nonnegative/range constraints, partial signature uniqueness, and removal of the obsolete reward column.
+5. `0005_native_routes.sql` — Native Routes, ordered waypoints, indexed proposal verifications, comments, reactions, reports, replay nonces, constraints, triggers, indexes, and read-only public RLS.
 
-Then apply `supabase/seed.sql`. It deletes and recreates only rows marked as demonstration routes/stops and always produces exactly these routes:
+Then apply `supabase/seed.sql`. It deletes and recreates only rows marked as demonstration data and always produces exactly these audited transit routes:
 
 - Ratnapark to Koteshwor
 - Lagankhel to Ratnapark
 - Kalanki to New Baneshwor
 
+The seed also recreates two visibly labeled Native Route proposal fixtures and their ordered points/comments with fixed UUIDs. Running the seed repeatedly is idempotent for all demo rows.
+
+## Native Route tables
+
+| Table                            | Purpose                                                                       |
+| -------------------------------- | ----------------------------------------------------------------------------- |
+| `native_routes`                  | Searchable versioned route payload metadata plus trusted indexed chain state. |
+| `native_route_waypoints`         | Maximum 25 ordered contributor-reviewed MGM points.                           |
+| `native_route_verifications`     | Confirmed proposal-verification accounts indexed from Devnet.                 |
+| `native_route_comments`          | Pseudonymous, maximum-300-character off-chain comments and aggregate counts.  |
+| `native_route_comment_reactions` | One like/dislike per comment and wallet.                                      |
+| `native_route_reports`           | One moderation report per comment and wallet.                                 |
+| `native_route_action_nonces`     | One-use replay protection for wallet-signed mutations.                        |
+
+Database constraints bound modes, statuses, coordinates, duration/cost, text sizes, base58 addresses/signatures, hashes, reputation, and nonnegative counters. The payload version, hash, submitter identity, demonstration/live classification, proposal address, and original publication signature are immutable after insert. One live row and one explicitly labeled demo row may share a payload hash, so a fixture can never block or be converted into a real proposal. Non-demo verified/rejected rows require confirmed chain indexing metadata. Triggers enforce waypoint count, comment cooldown, no self-like, reaction/report totals, route community totals, and soft-delete comment/like counts.
+
 ## Access model
 
-Anonymous and authenticated browser roles receive `SELECT` only. No browser write policy exists. The public app uses only `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`.
+Anonymous and authenticated browser roles receive `SELECT` only on public routes, waypoints, indexed verifications, and non-hidden comment columns. Comments hidden by the report threshold are rejected by RLS; request nonces, individual reactions, reports, and moderation state are not public. No browser insert/update/delete policy exists. The public app uses only `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`.
 
-The confirmed-account indexer uses `SUPABASE_SERVICE_ROLE_KEY` in a trusted operator environment. That key bypasses RLS and must never be prefixed with `NEXT_PUBLIC_`, committed, logged, or sent to the browser.
+The confirmed-account indexer and Next.js signed-action route handlers use `SUPABASE_SERVICE_ROLE_KEY` only in trusted server environments. That key bypasses RLS and must never be prefixed with `NEXT_PUBLIC_`, committed, logged, or sent to the browser. Comments and reactions are authorized by verified wallet messages, not by a client-controlled wallet string.
 
 ## Index synchronization
 
-`npm run index:devnet` performs a confirmed `getProgramAccounts` scan after verifying the Devnet genesis hash and executable program account. It validates route hash/address relationships, decodes known account discriminators, preserves u64 counters as decimal strings, bounds timestamps, and upserts by canonical chain identity.
+`npm run index:devnet` performs a confirmed `getProgramAccounts` scan after verifying the Devnet genesis hash and executable program account. It validates route/proposal hash-address relationships, decodes claim and Native Route accounts, preserves u64 counters as decimal strings, bounds timestamps, and upserts by canonical chain identity. Native Route accepted/rejected status, vote counts, contributor reputation, source slot, and chain observation time come only from this trusted path or the equally validated confirmed-publication server handler.
 
 Account scans cannot recover historical transaction signatures. Signature columns are therefore nullable and unique when present. Populate signatures only from a separate confirmed transaction/event ingestion path; never invent them from account state.
 
@@ -37,4 +54,6 @@ The UI rejects unsafe JavaScript integer conversions. If Supabase returns a coun
 - Run the seed twice and confirm the result remains exactly three demo routes.
 - Run the indexer twice at the same confirmed state and confirm upserts are idempotent.
 - Confirm public roles cannot insert, update, or delete.
+- Confirm duplicate comment reactions/reports and replayed nonces fail, self-like fails, and the comment cooldown triggers.
+- Confirm a browser cannot alter route hash, status, counts, source slot, or transaction signature.
 - Rotate the service-role key immediately if it is ever exposed.

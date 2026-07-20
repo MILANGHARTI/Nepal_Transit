@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { RouteMap } from "@/components/maps/route-map.web";
+import { RouteMap } from "@/components/maps/route-map";
 import { StopList } from "@/components/routes/stop-list";
 import {
   SolanaAddressLink,
@@ -70,10 +70,10 @@ export default async function RouteDetailPage({ params }: RoutePageProps) {
                   Demonstration route
                 </span>
               </div>
-              <h1 className="display-type mt-5 text-5xl leading-[1.02] font-bold sm:text-7xl">
-                {route.origin}
-                <span className="mx-3 text-[var(--crimson)]">→</span>
-                {route.destination}
+              <h1 className="display-type mt-5 flex min-w-0 flex-wrap items-baseline gap-x-3 text-5xl leading-[1.02] font-bold sm:text-7xl">
+                <span className="min-w-0 break-words">{route.origin}</span>
+                <span className="text-[var(--crimson)]">→</span>
+                <span className="min-w-0 break-words">{route.destination}</span>
               </h1>
               <p className="mt-5 max-w-3xl text-base leading-7 text-[var(--ink-soft)]">
                 {route.description}
@@ -98,10 +98,24 @@ export default async function RouteDetailPage({ params }: RoutePageProps) {
           <div className="mb-4 flex items-center justify-between gap-3">
             <h2 className="text-xl font-black">Route map</h2>
             <span className="text-xs font-bold text-[var(--ink-soft)]">
-              Interactive · MapLibre
+              Google or MapLibre · MGM overlay
             </span>
           </div>
-          <RouteMap routes={[route]} label={`Map of ${route.name}`} />
+          <RouteMap
+            routes={[
+              {
+                id: route.id,
+                name: route.name,
+                color: route.color,
+                points: route.stops.map((stop) => ({
+                  id: stop.id,
+                  label: stop.name,
+                  coordinates: stop.coordinates,
+                })),
+              },
+            ]}
+            label={`Map of ${route.name}`}
+          />
         </div>
         <aside className="rounded-2xl border border-[var(--line)] bg-[var(--surface-strong)] p-6 sm:p-7">
           <h2 className="text-xl font-black">Ordered stops</h2>

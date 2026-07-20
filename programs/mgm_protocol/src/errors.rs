@@ -36,4 +36,14 @@ pub enum MgmError {
     AccountMismatch,
     #[msg("Checked arithmetic failed.")]
     ArithmeticOverflow,
+    #[msg("The Native Route payload version is unsupported.")]
+    InvalidNativeRoutePayloadVersion,
+    #[msg("This Native Route proposal is no longer pending.")]
+    NativeRouteNotPending,
+    #[msg("This Native Route proposal has expired.")]
+    NativeRouteExpired,
+    #[msg("This Native Route proposal has reached the verification limit.")]
+    NativeRouteVerificationLimitReached,
+    #[msg("The Native Route proposal has not reached its finalization threshold.")]
+    NativeRouteFinalizationThresholdNotMet,
 }

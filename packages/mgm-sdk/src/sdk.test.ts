@@ -13,12 +13,24 @@ import {
   MGM_LOCAL_PROGRAM_ID,
   configuredProgramId,
 } from "./constants";
-import { decodeContributorProfile } from "./accounts";
+import {
+  decodeContributorProfile,
+  decodeNativeRouteProposal,
+  decodeNativeRouteVerification,
+} from "./accounts";
 import { MGMClientError, normalizeSolanaError } from "./errors";
 import { explorerAddressUrl, explorerTransactionUrl } from "./explorer";
-import { createClaimInstruction, verifyClaimInstruction } from "./instructions";
+import {
+  createClaimInstruction,
+  finalizeNativeRouteInstruction,
+  proposeNativeRouteInstruction,
+  verifyClaimInstruction,
+  verifyNativeRouteInstruction,
+} from "./instructions";
 import {
   deriveClaimPda,
+  deriveNativeRouteProposalPda,
+  deriveNativeRouteVerificationPda,
   deriveProfilePda,
   deriveProtocolPda,
   deriveRoutePda,
@@ -138,6 +150,163 @@ describe("MGM PDA and instruction SDK", () => {
     );
     expect(confirm.data[8]).toBe(0);
     expect(challenge.data[8]).toBe(1);
+  });
+
+  it("derives Native Route proposal and one-vote-per-wallet PDAs", () => {
+    const submitter = key(10);
+    const verifier = key(11);
+    const otherVerifier = key(12);
+    const [proposal] = deriveNativeRouteProposalPda(
+      submitter,
+      42n,
+      MGM_LOCAL_PROGRAM_ID,
+    );
+
+    expect(
+      deriveNativeRouteProposalPda(
+        submitter,
+        42n,
+        MGM_LOCAL_PROGRAM_ID,
+      )[0].equals(proposal),
+    ).toBe(true);
+    expect(
+      deriveNativeRouteProposalPda(
+        submitter,
+        43n,
+        MGM_LOCAL_PROGRAM_ID,
+      )[0].equals(proposal),
+    ).toBe(false);
+    expect(
+      deriveNativeRouteVerificationPda(
+        proposal,
+        verifier,
+        MGM_LOCAL_PROGRAM_ID,
+      )[0].equals(
+        deriveNativeRouteVerificationPda(
+          proposal,
+          otherVerifier,
+          MGM_LOCAL_PROGRAM_ID,
+        )[0],
+      ),
+    ).toBe(false);
+  });
+
+  it("encodes Native Route instructions and exact account permissions", () => {
+    const proposal = proposeNativeRouteInstruction(
+      MGM_LOCAL_PROGRAM_ID,
+      {
+        protocol: key(1),
+        submitterProfile: key(2),
+        proposal: key(3),
+        submitter: key(4),
+      },
+      {
+        proposalId: 42n,
+        routeHash: new Uint8Array(32).fill(7),
+        travelMode: "microbus",
+        payloadVersion: 1,
+      },
+    );
+    expect([...proposal.data.slice(0, 8)]).toEqual([
+      4, 100, 239, 26, 1, 19, 220, 169,
+    ]);
+    expect(proposal.keys).toHaveLength(5);
+    expect(proposal.keys[0]).toMatchObject({
+      isSigner: false,
+      isWritable: false,
+    });
+    expect(proposal.keys[1]).toMatchObject({
+      isSigner: false,
+      isWritable: true,
+    });
+    expect(proposal.keys[3]).toMatchObject({
+      isSigner: true,
+      isWritable: true,
+    });
+    expect(proposal.data[48]).toBe(5);
+    expect(proposal.data[49]).toBe(1);
+
+    const accounts = {
+      protocol: key(1),
+      proposal: key(2),
+      verifierProfile: key(3),
+      verification: key(4),
+      verifier: key(5),
+    };
+    const confirm = verifyNativeRouteInstruction(
+      MGM_LOCAL_PROGRAM_ID,
+      accounts,
+      "confirm",
+    );
+    const challenge = verifyNativeRouteInstruction(
+      MGM_LOCAL_PROGRAM_ID,
+      accounts,
+      "challenge",
+    );
+    expect([...confirm.data.slice(0, 8)]).toEqual([
+      85, 201, 132, 128, 138, 27, 109, 75,
+    ]);
+    expect(confirm.data[8]).toBe(0);
+    expect(challenge.data[8]).toBe(1);
+
+    const finalize = finalizeNativeRouteInstruction(MGM_LOCAL_PROGRAM_ID, {
+      protocol: key(1),
+      proposal: key(2),
+      submitterProfile: key(3),
+      finalizer: key(4),
+      verifierProfiles: [key(5), key(6), key(7)],
+    });
+    expect([...finalize.data]).toEqual([213, 246, 164, 121, 186, 143, 42, 110]);
+    expect(finalize.keys).toHaveLength(7);
+    expect(finalize.keys.slice(4).every((meta) => meta.isWritable)).toBe(true);
+  });
+
+  it("decodes Native Route proposal and verification accounts", () => {
+    const submitter = key(13);
+    const verifier = key(14);
+    const proposalAddress = key(15);
+    const proposalData = concatBytes(
+      Uint8Array.from([69, 29, 27, 233, 141, 6, 0, 135]),
+      submitter.toBytes(),
+      new BinaryWriter()
+        .writeU64(42n)
+        .writeFixed(new Uint8Array(32).fill(9), 32)
+        .writeU8(5)
+        .writeU8(1)
+        .writeU64(100n)
+        .writeU64(25n)
+        .writeU16(1)
+        .writeU8(0)
+        .writeI64(1_700_000_000n)
+        .writeI64(1_700_003_600n)
+        .toBytes(),
+      Uint8Array.from([1, 0, 0, 0]),
+      verifier.toBytes(),
+      new BinaryWriter().writeU8(0).writeU64(100n).writeU8(251).toBytes(),
+    );
+    const proposal = decodeNativeRouteProposal(proposalData);
+    expect(proposal.submitter.equals(submitter)).toBe(true);
+    expect(proposal.proposalId).toBe(42n);
+    expect(proposal.travelMode).toBe("microbus");
+    expect(proposal.status).toBe("pending");
+    expect(proposal.verifications[0]?.verifier.equals(verifier)).toBe(true);
+
+    const verificationData = concatBytes(
+      Uint8Array.from([236, 151, 211, 205, 98, 220, 247, 130]),
+      proposalAddress.toBytes(),
+      verifier.toBytes(),
+      new BinaryWriter()
+        .writeU8(1)
+        .writeU64(75n)
+        .writeI64(1_700_000_100n)
+        .writeU8(250)
+        .toBytes(),
+    );
+    const verification = decodeNativeRouteVerification(verificationData);
+    expect(verification.proposal.equals(proposalAddress)).toBe(true);
+    expect(verification.verifier.equals(verifier)).toBe(true);
+    expect(verification.choice).toBe("challenge");
+    expect(verification.verificationWeight).toBe(75n);
   });
 
   it("decodes contributor profile accounts without losing 64-bit counters", () => {

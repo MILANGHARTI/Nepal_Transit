@@ -4,27 +4,34 @@ The `mgm_protocol` Anchor program is MGM's trust layer. It is built for Solana D
 
 ## Program instructions
 
-| Instruction           | Purpose                                                                         | Who signs                   |
-| --------------------- | ------------------------------------------------------------------------------- | --------------------------- |
-| `initialize_protocol` | Creates the singleton configuration and verification thresholds                 | Initial authority           |
-| `set_protocol_paused` | Pauses or resumes new claim creation and verification                           | Protocol authority          |
-| `initialize_profile`  | Creates a pseudonymous contributor profile at 100 reputation                    | Profile wallet              |
-| `register_route`      | Registers hashed route and metadata identities                                  | Protocol authority          |
-| `create_claim`        | Creates a bounded, typed transportation update                                  | Submitter wallet            |
-| `verify_claim`        | Records one confirm or challenge vote and its reputation weight                 | Independent verifier wallet |
-| `finalize_claim`      | Finalizes an eligible claim and atomically applies route and reputation changes | Any wallet                  |
+| Instruction             | Purpose                                                                         | Who signs                   |
+| ----------------------- | ------------------------------------------------------------------------------- | --------------------------- |
+| `initialize_protocol`   | Creates the singleton configuration and verification thresholds                 | Initial authority           |
+| `set_protocol_paused`   | Pauses or resumes new claim creation and verification                           | Protocol authority          |
+| `initialize_profile`    | Creates a pseudonymous contributor profile at 100 reputation                    | Profile wallet              |
+| `register_route`        | Registers hashed route and metadata identities                                  | Protocol authority          |
+| `create_claim`          | Creates a bounded, typed transportation update                                  | Submitter wallet            |
+| `verify_claim`          | Records one confirm or challenge vote and its reputation weight                 | Independent verifier wallet |
+| `finalize_claim`        | Finalizes an eligible claim and atomically applies route and reputation changes | Any wallet                  |
+| `propose_native_route`  | Creates a versioned Native Route hash/mode proposal without geometry            | Submitter wallet            |
+| `verify_native_route`   | Records one independent confirm or challenge on a proposal                      | Independent verifier wallet |
+| `finalize_native_route` | Finalizes an eligible proposal and atomically updates reputation                | Any wallet                  |
 
 ## PDA seeds
 
-| Account             | Seeds                                                                   |
-| ------------------- | ----------------------------------------------------------------------- |
-| Protocol config     | `protocol`                                                              |
-| Contributor profile | `profile`, wallet public key                                            |
-| Route               | `route`, 32-byte route hash                                             |
-| Claim               | `claim`, route public key, submitter public key, little-endian claim ID |
-| Verification        | `verification`, claim public key, verifier public key                   |
+| Account                   | Seeds                                                                    |
+| ------------------------- | ------------------------------------------------------------------------ |
+| Protocol config           | `protocol`                                                               |
+| Contributor profile       | `profile`, wallet public key                                             |
+| Route                     | `route`, 32-byte route hash                                              |
+| Claim                     | `claim`, route public key, submitter public key, little-endian claim ID  |
+| Verification              | `verification`, claim public key, verifier public key                    |
+| Native Route proposal     | `native-route-proposal`, submitter public key, little-endian proposal ID |
+| Native Route verification | `native-route-verification`, proposal public key, verifier public key    |
 
 The verification PDA makes a second vote by the same wallet fail at account creation. The claim's bounded verification records independently enforce the same rule and provide the exact profile list required for atomic finalization.
+
+Native Route verification uses the same defense in depth and thresholds. A proposal stores only submitter, ID, immutable 32-byte canonical hash, travel-mode enum, payload version, weighted totals, count, pending/accepted/rejected state, creation/expiry timestamps, a maximum-16 record vector, and bump. It stores no labels, Place content, waypoints, geometry, comments, likes, GPS, or travel history.
 
 ## Claim model
 
@@ -64,6 +71,8 @@ Reputation is clamped between 1 and 1,000 and all counters use checked arithmeti
 | -------------- | --------: | ---------------: | -----------------: |
 | Accepted claim |       +10 |               +3 |                 -2 |
 | Rejected claim |       -10 |               +3 |                 -2 |
+
+Native Route accepted/rejected outcomes use the same bounded adjustments and counters. Likes/dislikes never reach the program and never affect reputation.
 
 Correct means confirming an accepted claim or challenging a rejected claim. Accepted fare and route-status claims update the route account; other accepted claim types remain in finalized history for off-chain indexing.
 

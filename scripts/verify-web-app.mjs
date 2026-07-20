@@ -36,11 +36,13 @@ async function waitForServer() {
 
 const checks = [
   ["/", 200, "Know before"],
-  ["/explore", 200, "3 routes found"],
+  ["/explore", 200, "5 routes found"],
   ["/explore?origin=Kalanki&destination=Baneshwor", 200, "1 route found"],
   ["/routes/ratnapark-koteshwor", 200, "Ordered stops"],
-  ["/contribute", 200, "Share what changed"],
+  ["/contribute", 200, "Share local route knowledge"],
+  ["/contribute?mode=native", 200, "Native Route builder"],
   ["/verify", 200, "Community verification"],
+  ["/native-routes/boudha-patan-community-microbus", 200, "Ordered waypoints"],
   ["/profile", 200, "Connect a wallet"],
   ["/demo", 200, "Three-minute demo"],
   ["/about", 200, "Project charter"],

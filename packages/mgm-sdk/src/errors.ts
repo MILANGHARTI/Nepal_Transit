@@ -15,7 +15,11 @@ export type MGMClientErrorCode =
   | "claim-not-found"
   | "self-verification"
   | "duplicate-verification"
-  | "invalid-chain-address";
+  | "invalid-chain-address"
+  | "native-route-proposal-not-found"
+  | "native-route-expired"
+  | "native-route-final"
+  | "native-route-finalization-early";
 
 const messages: Record<MGMClientErrorCode, string> = {
   "wallet-not-connected": "Connect a Solana wallet to continue.",
@@ -41,9 +45,16 @@ const messages: Record<MGMClientErrorCode, string> = {
   "route-not-registered":
     "This demonstration route has not been registered on Devnet.",
   "claim-not-found": "This claim is not an active MGM Devnet account.",
-  "self-verification": "A submitter cannot verify their own claim.",
-  "duplicate-verification": "This wallet has already verified the claim.",
-  "invalid-chain-address": "The indexed claim address is invalid.",
+  "self-verification": "A submitter cannot verify their own contribution.",
+  "duplicate-verification":
+    "This wallet has already verified the contribution.",
+  "invalid-chain-address": "The indexed on-chain address is invalid.",
+  "native-route-proposal-not-found":
+    "This Native Route proposal is not an active MGM Devnet account.",
+  "native-route-expired": "This Native Route proposal has expired.",
+  "native-route-final": "This Native Route proposal is already final.",
+  "native-route-finalization-early":
+    "At least three independent verifiers are required before finalization.",
 };
 
 export class MGMClientError extends Error {

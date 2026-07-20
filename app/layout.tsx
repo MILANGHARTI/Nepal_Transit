@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
 import { DemoProtocolProviderWeb } from "@/components/providers/demo-protocol-provider.web";
+import { NativeRouteDemoProviderWeb } from "@/components/providers/native-route-demo-provider.web";
 import { QueryProviderWeb } from "@/components/providers/query-provider.web";
 import { SolanaWalletProviderWeb } from "@/components/wallet/wallet-provider.web";
 import { resolveMetadataSite } from "@/lib/metadata/site";
@@ -66,9 +67,11 @@ export default function RootLayout({
         <QueryProviderWeb>
           <SolanaWalletProviderWeb>
             <DemoProtocolProviderWeb>
-              <SiteHeader />
-              {children}
-              <SiteFooter />
+              <NativeRouteDemoProviderWeb>
+                <SiteHeader />
+                {children}
+                <SiteFooter />
+              </NativeRouteDemoProviderWeb>
             </DemoProtocolProviderWeb>
           </SolanaWalletProviderWeb>
         </QueryProviderWeb>
