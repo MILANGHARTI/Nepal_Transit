@@ -1,0 +1,10 @@
+.anchor/
+target/
+test-ledger/
+coverage/
+node_modules/
+.next/
+.env
+.env.*
+*.log
+**/*-keypair.json
