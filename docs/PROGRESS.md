@@ -1,5 +1,20 @@
 # Progress
 
+## Free map and Devnet deployment — 2026-07-21
+
+Status: free map migration, Devnet deployment, protocol initialization, and three-route registration verified.
+
+- Replaced the optional paid Google Maps/Places/Routes runtime with MapLibre and OpenFreeMap's keyless Liberty vector style.
+- Removed Google SDK/type dependencies and billable map environment variables.
+- Kept MGM route markers separate from validated stored OpenStreetMap/OSRM road paths; no straight-line navigation is fabricated.
+- Added a local neutral-style fallback when the remote vector style cannot load.
+- Created dedicated deployer and program keypairs outside the repository with owner-only permissions and synchronized the public program ID `5AXn9TTKMhbtwAMGqLDqWYeQKsqvCynY3CCpL3cVVzPg` in Anchor, Rust, and the SDK.
+- No keypair, seed phrase, private key, or paid map credential is stored in the repository.
+- Deployed executable program `5AXn9TTKMhbtwAMGqLDqWYeQKsqvCynY3CCpL3cVVzPg` at slot `477774667`; the deployment transaction finalized successfully.
+- Initialized protocol PDA `C7d46r38hEgh6LiVSxGHbyQDLfquh1jTQYGHeu4oquyc` with 3 verifiers, weight 30, a 7-day lifetime, and unpaused state.
+- Registered and decoded exactly three canonical route PDAs, then reran the initializer without sending another transaction to prove idempotency.
+- The dedicated deployer retains `2.00923824 SOL`; no unrelated transfer or test flow used the remaining balance.
+
 ## Release audit — 2026-07-16
 
 Status: implementation and automated verification complete; external Devnet/Supabase deployment evidence remains operator-dependent.
@@ -19,13 +34,12 @@ Completed:
 External release steps:
 
 - apply migrations to a real Supabase project and verify RLS/idempotency
-- deploy and initialize the Anchor program on Devnet with an external authority wallet
 - run the live multi-wallet Devnet smoke test
 - configure a Git remote and push `release/mvp-audit`
 
 The inactive Expo/reward prototype remains excluded and is not part of the release. It was preserved because the newly initialized repository has no history proving safe deletion.
 
-## Google Maps and Native Routes — 2026-07-20
+## Google Maps and Native Routes — 2026-07-20 (superseded map provider)
 
 Status: feature implementation and local automated verification complete; real Google credentials, a browser-wallet extension, live Devnet deployment, hosted Supabase, and a public deployment remain external checks.
 
@@ -48,3 +62,26 @@ Preserved boundaries:
 - geometry, detailed places, comments, reactions, and personal travel history remain off-chain
 - demo mode is unsigned, free, tab-local, and visibly labeled
 - no token, reward, MGM fee, mainnet, live GPS, native app, or Google-generated navigation storage was added
+
+## Road-following guidance — 2026-07-20 (superseded live provider)
+
+Status: ready for local demonstration with limitations. The attributed Satdobato fallback and all automated checks are local; valid Google credentials, a verified destination Place ID, hosted infrastructure, and public deployment remain external.
+
+Completed:
+
+- fixed the shared marker/path data-model error so no provider can turn sparse stops into a navigation line
+- current Google Maps JavaScript Routes Library adapter using `Route.computeRoutes()` with a minimal field mask and no deprecated directions/marker implementation
+- independent Maps and Routes feature flags, 500 ms debounce, stale-response protection, no infinite retries, and explicit unavailable/error states
+- primary Satdobato → King's College Nepal demo through Gwarko, Koteshwor, New Baneshwor, and Bijuli Bazar with an 18-point OpenStreetMap/OSRM road path, ODbL attribution, distance/time, warnings, and ordered text guidance
+- walking, bicycle, car, and clearly labeled Nepal motorbike driving-road approximation behavior
+- Native Route editor maximum of 10 intermediates with pass-through/stop type, coordinates, drag hook, remove, reorder, undo, clear, reset, path preview, and accessible directions
+- migration `0006_road_routing.sql`, waypoint behavior in canonical hashing, updated idempotent seed, and unchanged Solana geometry boundary
+- 23 Vitest files / 96 tests passing before the final release command matrix
+- implementation, setup, architecture, database, security, testing, demo, roadmap, and progress documentation updated
+
+Limitations preserved honestly:
+
+- no live location or follow mode was added because active `AGENTS.md` scope excludes live/background GPS
+- the King's College public listing/address was checked, but no valid current Google Places API ID was available without project credentials; the fixture stores `null` rather than an invented ID
+- valid Google Maps/Places/Routes runtime calls were not manually tested
+- the two older transit fixtures and generic Native Routes keep their cards/markers/text but draw no line unless a routing provider returns a real road path

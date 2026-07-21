@@ -28,7 +28,11 @@ const steps = [
 const previewRoutes = [
   { code: "R01", route: "Ratnapark to Koteshwor", tone: "var(--crimson)" },
   { code: "R02", route: "Lagankhel to Ratnapark", tone: "var(--green)" },
-  { code: "R03", route: "Kalanki to New Baneshwor", tone: "var(--amber)" },
+  {
+    code: "R03",
+    route: "Satdobato to King's College Nepal",
+    tone: "#8C3B72",
+  },
 ];
 
 export default function HomePage() {

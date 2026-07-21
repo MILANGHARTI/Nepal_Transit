@@ -4,7 +4,7 @@ MGM uses the `mgm_protocol` Anchor program as the source of truth for claims, in
 
 ## Program and accounts
 
-The program ID must match `declare_id!`, `Anchor.toml`, the SDK fallback constant, the externally secured program keypair's public address, and the deployed Devnet address. The committed ID is a local development placeholder. Anchor's ignored `target/deploy` keypair is disposable build output and is not authoritative. Follow the synchronization step in `DEPLOYMENT.md` and do not expose any address as a live deployment unless `npm run verify:devnet` confirms an executable account there.
+The program ID must match `declare_id!`, `Anchor.toml`, the SDK fallback constant, the externally secured program keypair's public address, and the deployed Devnet address. The verified Devnet program is `5AXn9TTKMhbtwAMGqLDqWYeQKsqvCynY3CCpL3cVVzPg`; `npm run verify:devnet` confirms its executable account. Anchor's ignored `target/deploy` keypair is disposable build output and is not authoritative.
 
 | Account                   | PDA seeds                                                     | Important ownership relationship                    |
 | ------------------------- | ------------------------------------------------------------- | --------------------------------------------------- |
@@ -18,7 +18,7 @@ The program ID must match `declare_id!`, `Anchor.toml`, the SDK fallback constan
 
 The three route hashes in local fixtures and Supabase are lowercase 64-character hex values. The browser and indexer decode these exact bytes before deriving a route PDA; they do not hash the hex string again.
 
-Native Route hashes use canonical payload version 1. Labels and all optional fields are normalized by Zod, ordered points use `[longitude, latitude]`, point coordinates are rounded to six decimal places for hashing, UI-only point IDs are excluded, and SHA-256 produces the exact 32 bytes stored in the proposal. Complete geometry is never serialized into an instruction.
+Native Route hashes use canonical payload version 1. Labels and all optional fields are normalized by Zod, ordered points use `[longitude, latitude]`, pass-through/stop intent is committed, point coordinates are rounded to six decimal places for hashing, UI-only point IDs are excluded, and SHA-256 produces the exact 32 bytes stored in the proposal. Dense routed geometry and provider instructions are never serialized into an instruction.
 
 ## Instruction lifecycle
 

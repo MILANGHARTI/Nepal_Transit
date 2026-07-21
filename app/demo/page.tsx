@@ -35,14 +35,15 @@ export default function DemoPage() {
             <ol className="mt-4 grid gap-4 text-[var(--ink-soft)] sm:grid-cols-3">
               <li>
                 <strong className="block text-[var(--ink)]">1. Browse</strong>
-                Search a route and open its ordered stops and map.
+                Follow the Satdobato road path and read its ordered text
+                guidance without a wallet.
               </li>
               <li>
                 <strong className="block text-[var(--ink)]">
                   2. Contribute
                 </strong>
-                Connect a wallet, validate an update, and review its public
-                payload.
+                Add and classify map waypoints, then review the off-chain
+                payload before one final publication.
               </li>
               <li>
                 <strong className="block text-[var(--ink)]">3. Verify</strong>

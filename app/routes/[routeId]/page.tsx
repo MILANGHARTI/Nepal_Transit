@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { RouteMap } from "@/components/maps/route-map";
+import { RouteDirectionsPanel } from "@/components/maps/route-directions-panel";
 import { StopList } from "@/components/routes/stop-list";
 import {
   SolanaAddressLink,
@@ -20,6 +21,7 @@ import {
   formatVerifiedDate,
 } from "@/features/routes/format";
 import { getRoute } from "@/features/routes/repository";
+import { satdobatoKingsCollegeDestination } from "@/features/routes/fixtures/satdobato-kings-college";
 
 type RoutePageProps = {
   params: Promise<{ routeId: string }>;
@@ -40,6 +42,18 @@ export default async function RouteDetailPage({ params }: RoutePageProps) {
   const route = result.route;
   const claimResult = await getClaimsForRoute(routeId);
   const statusTone = route.status === "active" ? "green" : "amber";
+  const roadRouting = route.roadGuidance
+    ? {
+        status: "ready" as const,
+        path: route.roadGuidance,
+        message: "Stored road-following demonstration guidance is ready.",
+      }
+    : {
+        status: "unavailable" as const,
+        path: null,
+        message:
+          "Road guidance is currently unavailable. MGM has kept the stops visible and has not drawn a direct line.",
+      };
 
   return (
     <main id="main-content">
@@ -98,7 +112,7 @@ export default async function RouteDetailPage({ params }: RoutePageProps) {
           <div className="mb-4 flex items-center justify-between gap-3">
             <h2 className="text-xl font-black">Route map</h2>
             <span className="text-xs font-bold text-[var(--ink-soft)]">
-              Google or MapLibre · MGM overlay
+              OpenFreeMap · MGM overlay
             </span>
           </div>
           <RouteMap
@@ -111,11 +125,39 @@ export default async function RouteDetailPage({ params }: RoutePageProps) {
                   id: stop.id,
                   label: stop.name,
                   coordinates: stop.coordinates,
+                  behavior:
+                    stop.order === 1 || stop.order === route.stops.length
+                      ? ("stop" as const)
+                      : ("pass-through" as const),
+                  kind:
+                    stop.order === 1
+                      ? ("origin" as const)
+                      : stop.order === route.stops.length
+                        ? ("destination" as const)
+                        : ("public-stop" as const),
                 })),
+                path: route.roadGuidance?.path ?? null,
+                pathSource: route.roadGuidance?.provider ?? null,
               },
             ]}
             label={`Map of ${route.name}`}
           />
+          <div className="mt-4">
+            <RouteDirectionsPanel
+              origin={route.origin}
+              destination={route.destination}
+              mode={route.roadGuidance?.mode ?? "car"}
+              routing={roadRouting}
+            />
+          </div>
+          {route.id === "satdobato-kings-college" ? (
+            <p className="mt-3 text-xs leading-5 text-[var(--ink-soft)]">
+              Destination listing: {satdobatoKingsCollegeDestination.locality} ·
+              plus code {satdobatoKingsCollegeDestination.plusCode}. A
+              provider-specific place ID is not stored; MGM uses the reviewed
+              demo coordinates instead.
+            </p>
+          ) : null}
         </div>
         <aside className="rounded-2xl border border-[var(--line)] bg-[var(--surface-strong)] p-6 sm:p-7">
           <h2 className="text-xl font-black">Ordered stops</h2>

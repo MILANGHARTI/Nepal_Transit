@@ -6,7 +6,7 @@
 - Supabase is a public read index plus off-chain route/search data.
 - The browser is untrusted. Client-side disabling is usability only; the program enforces security.
 - Local demo state is simulated, tab-local, unsigned, and visibly labeled.
-- Google Maps/Places is an optional browser display/search provider and has no authority over MGM trust state.
+- OpenFreeMap/OpenStreetMap supplies untrusted display data only and has no authority over MGM trust state.
 
 ## Verified protocol protections
 
@@ -38,7 +38,6 @@ Never commit or expose:
 - Supabase service-role keys
 - local `.env` files
 - CI/deployment credentials
-- unrestricted Google Maps browser keys
 
 The repository ignores environment files and `*-keypair.json`. `.env.example` contains names and public defaults only. Run a staged secret scan before every release.
 
@@ -48,7 +47,9 @@ Production metadata uses the configured `NEXT_PUBLIC_SITE_URL`. Missing or inval
 
 Raw GPS, route geometry, photographs, free-form notes, and personal travel history stay off-chain. Wallet addresses and signed actions are public and pseudonymous, not anonymous. MGM collects no name, email, phone number, password, or government identity for the MVP.
 
-MGM never requests live location, runs no background tracking, and stores no Google map tiles or Google-generated directions response. Retain only Place IDs where useful; treat labels and ordered coordinates as contributor-reviewed MGM payload data. Restrict the Google browser key by HTTPS origin and API, keep billing alerts enabled, and rotate it if abused.
+MGM never requests live location or runs background tracking. The active repository scope explicitly excludes live/background GPS. No `navigator.geolocation` call or location watcher exists, and there is no location history to retain or send to Supabase/Solana.
+
+Treat labels, ordered coordinates, and pass-through/stop intent as contributor-reviewed MGM payload data. The local road fallback is separately sourced from OpenStreetMap/OSRM and includes ODbL attribution. OpenFreeMap is used without credentials; do not bulk-download from OpenStreetMap's public tile servers or assume either public service has a production SLA.
 
 ## Incident response
 

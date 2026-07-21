@@ -133,7 +133,7 @@ The branch is ready for a clearly labeled local demonstration. The default no-ke
 - **Google Maps:** optional loader, advanced numbered markers, contributor route overlays, bounds fitting, selection, editable points, disabled/missing-key/load-failure handling, and a Google-enabled production compile. Runtime use with a real key remains externally unverified.
 - **Fallback map:** MapLibre with OpenStreetMap attribution, MGM route data, explicit provider status, numbered points, editable map clicks, and accessible text fallback.
 - **Place autocomplete:** Places API (New) element with Kathmandu bias and selected Place ID/coordinate capture; MGM location search remains available without Google. Runtime use with a real key remains externally unverified.
-- **Route overlay:** existing transit and Native Routes render from MGM-owned ordered points; no route line is fabricated for empty results.
+- **Route overlay:** superseded by the marker/path separation in `ROAD_ROUTING_IMPLEMENTATION.md`; ordered points render as markers, and only a validated provider/stored road path can render a line.
 - **Native Route builder:** five validated steps covering locations, travel mode, route editing, travel details, and explicit review.
 - **Waypoints:** click/tap insertion, supported marker drag, remove, reorder, clear, undo, maximum-count validation, automatic bounds fitting, and ordered text.
 - **Travel modes:** walking, bicycle, motorbike, car, bus, microbus, tempo, and mixed.

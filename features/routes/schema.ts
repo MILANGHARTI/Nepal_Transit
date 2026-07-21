@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { routePathSchema } from "./routing/routing-types";
+
 export const routeStatusSchema = z.enum([
   "active",
   "inactive",
@@ -38,7 +40,9 @@ export const routeSchema = z.object({
   confidence: z.number().int().min(0).max(100),
   durationMinutes: z.number().int().positive(),
   color: z.string().regex(/^#[0-9A-Fa-f]{6}$/),
+  // Kept for database compatibility; maps never render this field directly.
   geometry: z.array(coordinateSchema).min(2).max(80),
+  roadGuidance: routePathSchema.nullable().default(null),
   stops: z.array(stopSchema).min(2).max(40),
   crowdLevel: crowdLevelSchema,
   delayMinutes: z.number().int().min(0).max(240),

@@ -4,6 +4,8 @@ export interface MapPoint {
   id: string;
   label: string;
   coordinates: MapCoordinate;
+  kind?: "origin" | "destination" | "waypoint" | "public-stop";
+  behavior?: "pass-through" | "stop";
 }
 
 export interface MapRouteOverlay {
@@ -11,6 +13,8 @@ export interface MapRouteOverlay {
   name: string;
   color: string;
   points: MapPoint[];
+  path?: MapCoordinate[] | null;
+  pathSource?: "google" | "fixture-osrm" | null;
   isCommunityRoute?: boolean;
 }
 

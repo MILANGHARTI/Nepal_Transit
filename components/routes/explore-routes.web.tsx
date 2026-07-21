@@ -7,6 +7,7 @@ import {
   LocationSelectorWeb,
   type SelectedLocation,
 } from "@/components/maps/location-selector.web";
+import { RouteDirectionsPanel } from "@/components/maps/route-directions-panel";
 import { RouteMap } from "@/components/maps/route-map";
 import type { MapRouteOverlay } from "@/components/maps/map-types";
 import { DemoDataWarning } from "@/components/ui/demo-data-warning";
@@ -18,6 +19,12 @@ import {
   type DiscoverableRoute,
 } from "@/features/native-routes/model";
 import { rankDiscoverableRoutes } from "@/features/native-routes/ranking";
+import { useRoadRouting } from "@/features/routes/routing/use-road-routing.web";
+import {
+  routingTravelModeSchema,
+  type RoutePath,
+  type RoutingTravelMode,
+} from "@/features/routes/routing/routing-types";
 import {
   nativeRouteSortSchema,
   travelModeSchema,
@@ -33,12 +40,17 @@ const emptyLocation: SelectedLocation = {
   coordinates: null,
 };
 
-function routeOverlay(route: DiscoverableRoute): MapRouteOverlay {
+function routeOverlay(
+  route: DiscoverableRoute,
+  roadGuidance: RoutePath | null,
+): MapRouteOverlay {
   return {
     id: route.id,
     name: `${route.origin} to ${route.destination}`,
     color: route.color,
     points: route.points,
+    path: roadGuidance?.path ?? null,
+    pathSource: roadGuidance?.provider ?? null,
     isCommunityRoute: route.kind === "native",
   };
 }
@@ -123,6 +135,7 @@ export function ExploreRoutesWeb({
     selectedForLabel(initialDestination),
   );
   const [travelMode, setTravelMode] = useState<TravelMode | "all">("all");
+  const [guidanceMode, setGuidanceMode] = useState<RoutingTravelMode>("car");
   const [sort, setSort] = useState<NativeRouteSort>("most-trusted");
   const ranked = useMemo(
     () =>
@@ -135,14 +148,51 @@ export function ExploreRoutesWeb({
     [availableRoutes, destination.label, origin.label, sort, travelMode],
   );
   const [selectedRouteId, setSelectedRouteId] = useState<string | null>(
-    () => ranked[0]?.route.id ?? null,
+    () =>
+      ranked.find((entry) => entry.route.id.includes("satdobato-kings-college"))
+        ?.route.id ??
+      ranked[0]?.route.id ??
+      null,
   );
 
   const selected =
     ranked.find((entry) => entry.route.id === selectedRouteId)?.route ??
     ranked[0]?.route ??
     null;
-  const overlays = ranked.map((entry) => routeOverlay(entry.route));
+  const routingPoints = useMemo(
+    () =>
+      selected?.points.map((point, index, points) => ({
+        ...point,
+        placeId: null,
+        behavior:
+          point.behavior ??
+          (index === 0 || index === points.length - 1
+            ? "stop"
+            : "pass-through"),
+        kind:
+          point.kind ??
+          (index === 0
+            ? "origin"
+            : index === points.length - 1
+              ? "destination"
+              : "waypoint"),
+      })) ?? [],
+    [selected],
+  );
+  const routing = useRoadRouting({
+    routeId: selected?.id ?? "no-selected-route",
+    points: routingPoints,
+    mode: guidanceMode,
+    storedPath: selected?.roadGuidance ?? null,
+  });
+  const overlays = ranked.map((entry) =>
+    routeOverlay(
+      entry.route,
+      entry.route.id === selected?.id
+        ? routing.path
+        : (entry.route.roadGuidance ?? null),
+    ),
+  );
   const nativeRouteHref = `/contribute?mode=native&origin=${encodeURIComponent(origin.label)}&destination=${encodeURIComponent(destination.label)}`;
 
   return (
@@ -291,14 +341,37 @@ export function ExploreRoutesWeb({
               <div>
                 <h2 className="text-xl font-black">Interactive route map</h2>
                 <p className="mt-1 text-xs text-[var(--ink-soft)]">
-                  Select a card, route line, or numbered point. Google is
-                  optional; MGM data remains available in fallback mode.
+                  Select a card, route line, or numbered point. The free map
+                  needs no account or API key.
                 </p>
               </div>
               <span className="text-xs font-bold text-[var(--ink-soft)]">
                 Community overlays · not live GPS
               </span>
             </div>
+            <fieldset className="mb-4 rounded-xl border border-[var(--line)] bg-[var(--surface)] p-3">
+              <legend className="px-1 text-xs font-black tracking-[0.08em] text-[var(--ink-soft)] uppercase">
+                Road guidance mode
+              </legend>
+              <div className="flex flex-wrap gap-2">
+                {routingTravelModeSchema.options.map((mode) => (
+                  <button
+                    key={mode}
+                    type="button"
+                    aria-label={`${travelModeLabels[mode]} road guidance`}
+                    aria-pressed={guidanceMode === mode}
+                    onClick={() => setGuidanceMode(mode)}
+                    className={`min-h-10 rounded-full border px-3 text-xs font-black ${
+                      guidanceMode === mode
+                        ? "border-[var(--navy)] bg-[var(--navy)] text-white"
+                        : "border-[var(--line)] bg-white hover:border-[var(--navy)]"
+                    }`}
+                  >
+                    {travelModeLabels[mode]}
+                  </button>
+                ))}
+              </div>
+            </fieldset>
             {overlays.length > 0 ? (
               <RouteMap
                 routes={overlays}
@@ -314,18 +387,34 @@ export function ExploreRoutesWeb({
             )}
 
             {selected ? (
-              <div className="mt-4 rounded-2xl border border-[var(--line)] bg-[var(--surface-strong)] p-5">
-                <p className="text-xs font-black tracking-[0.1em] text-[var(--crimson-dark)] uppercase">
-                  Selected route · ordered points
-                </p>
-                <ol className="mt-3 grid gap-2 text-sm">
-                  {selected.points.map((point, index) => (
-                    <li key={point.id} className="flex gap-3">
-                      <span className="font-black">{index + 1}.</span>
-                      <span>{point.label}</span>
-                    </li>
-                  ))}
-                </ol>
+              <div className="mt-4 grid gap-4">
+                <RouteDirectionsPanel
+                  origin={selected.origin}
+                  destination={selected.destination}
+                  mode={guidanceMode}
+                  routing={routing}
+                />
+                <div className="rounded-2xl border border-[var(--line)] bg-[var(--surface-strong)] p-5">
+                  <p className="text-xs font-black tracking-[0.1em] text-[var(--crimson-dark)] uppercase">
+                    Selected route · important points
+                  </p>
+                  <ol className="mt-3 grid gap-2 text-sm">
+                    {selected.points.map((point, index) => (
+                      <li key={point.id} className="flex gap-3">
+                        <span className="font-black">{index + 1}.</span>
+                        <span>
+                          {point.label}
+                          <span className="ml-2 text-xs text-[var(--ink-soft)]">
+                            {point.kind === "origin" ||
+                            point.kind === "destination"
+                              ? point.kind
+                              : point.behavior}
+                          </span>
+                        </span>
+                      </li>
+                    ))}
+                  </ol>
+                </div>
               </div>
             ) : null}
           </div>

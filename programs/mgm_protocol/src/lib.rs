@@ -8,7 +8,7 @@ use errors::MgmError;
 use rules::*;
 use state::*;
 
-declare_id!("Fg6PaFpoGXkYsidMpWxTWqkYqVGNgtGeK2hRZqkTV7v");
+declare_id!("5AXn9TTKMhbtwAMGqLDqWYeQKsqvCynY3CCpL3cVVzPg");
 
 #[program]
 pub mod mgm_protocol {

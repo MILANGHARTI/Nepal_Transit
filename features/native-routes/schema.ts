@@ -1,8 +1,16 @@
 import { z } from "zod";
 
+import {
+  communityTravelModeSchema,
+  routeCoordinateSchema,
+  waypointBehaviorSchema,
+} from "@/features/routes/routing/routing-types";
+
 const markupPattern = /<\/?[a-z][^>]*>|javascript:/i;
 
-export const MAX_NATIVE_ROUTE_WAYPOINTS = 25;
+export const MAX_NATIVE_ROUTE_INTERMEDIATE_WAYPOINTS = 10;
+export const MAX_NATIVE_ROUTE_WAYPOINTS =
+  MAX_NATIVE_ROUTE_INTERMEDIATE_WAYPOINTS + 2;
 export const MAX_NATIVE_ROUTE_DURATION_MINUTES = 1_440;
 export const STANDARD_NATIVE_ROUTE_DURATION_MINUTES = 180;
 
@@ -44,16 +52,7 @@ function optionalSafeText(label: string, maximum: number) {
   );
 }
 
-export const travelModeSchema = z.enum([
-  "walking",
-  "bicycle",
-  "motorbike",
-  "car",
-  "bus",
-  "microbus",
-  "tempo",
-  "mixed",
-]);
+export const travelModeSchema = communityTravelModeSchema;
 
 export const nativeRouteStatusSchema = z.enum([
   "draft",
@@ -63,10 +62,7 @@ export const nativeRouteStatusSchema = z.enum([
   "archived",
 ]);
 
-export const nativeRouteCoordinateSchema = z.tuple([
-  z.number().finite().min(-180).max(180),
-  z.number().finite().min(-90).max(90),
-]);
+export const nativeRouteCoordinateSchema = routeCoordinateSchema;
 
 export const nativeRouteLocationSchema = z.object({
   label: safeText("Location", 1, 140),
@@ -82,6 +78,7 @@ export const nativeRoutePointSchema = z.object({
   id: z.string().trim().min(1).max(80),
   label: safeText("Waypoint label", 1, 140),
   coordinates: nativeRouteCoordinateSchema,
+  behavior: waypointBehaviorSchema.default("stop"),
 });
 
 const nativeRoutePayloadShape = {
@@ -235,6 +232,7 @@ export const nativeRouteSortSchema = z.enum([
 ]);
 
 export type TravelMode = z.infer<typeof travelModeSchema>;
+export type WaypointBehavior = z.infer<typeof waypointBehaviorSchema>;
 export type NativeRouteStatus = z.infer<typeof nativeRouteStatusSchema>;
 export type NativeRouteCoordinate = z.infer<typeof nativeRouteCoordinateSchema>;
 export type NativeRouteLocation = z.infer<typeof nativeRouteLocationSchema>;

@@ -16,6 +16,12 @@ const seed = readFileSync(
   fileURLToPath(new URL("../../supabase/seed.sql", import.meta.url)),
   "utf8",
 );
+const roadRoutingMigration = readFileSync(
+  fileURLToPath(
+    new URL("../../supabase/migrations/0006_road_routing.sql", import.meta.url),
+  ),
+  "utf8",
+);
 const indexer = readFileSync(
   fileURLToPath(new URL("../../scripts/sync-devnet-index.ts", import.meta.url)),
   "utf8",
@@ -65,6 +71,10 @@ describe("Native Route persistence contract", () => {
       /grant select \([\s\S]+\) on public\.native_route_comments to anon, authenticated/,
     );
     expect(migration).toContain("waypoint_order = new.waypoint_order");
+    expect(roadRoutingMigration).toContain(
+      "waypoint_behavior in ('pass-through', 'stop')",
+    );
+    expect(roadRoutingMigration).toContain("at most 12 points");
   });
 
   it("uses fixed demo IDs and conflict-safe chain indexing", () => {

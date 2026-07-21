@@ -23,6 +23,14 @@ Apply migrations `0001` through `0005` in order, then `supabase/seed.sql`. Confi
 
 ## 3. Deploy and initialize Devnet
 
+Current verified deployment (2026-07-21):
+
+- Program: `5AXn9TTKMhbtwAMGqLDqWYeQKsqvCynY3CCpL3cVVzPg`
+- Authority: `DWHa1PCvQAVZkBujKmJSbWxjm5BRDcSmworS9a95TkPA`
+- Protocol PDA: `C7d46r38hEgh6LiVSxGHbyQDLfquh1jTQYGHeu4oquyc`
+- Configuration: 3 verifiers, weight 30, 7-day claim lifetime, unpaused
+- Exactly three canonical demo route PDAs are registered. The idempotent `npm run initialize:devnet` command verifies or creates this state.
+
 Use a dedicated external authority/deploy wallet and program keypair. Do not copy either keypair into this repository. The ignored keypair that Anchor may generate under `target/deploy/` is disposable local build output, not the production deployment identity.
 
 Before building, obtain the public address of the externally secured program keypair:
@@ -52,6 +60,15 @@ npm run verify:devnet
 
 Initialize the protocol at 3 verifiers, weight 30, and the chosen lifetime; register the three canonical route hashes from the seed. Initialization is a one-time authority transaction. Verify each resulting PDA on Devnet before enabling the UI. The repository intentionally does not contain an authority keypair.
 
+```bash
+ANCHOR_WALLET=/secure/path/deployer.json \
+MGM_PROGRAM_ID=5AXn9TTKMhbtwAMGqLDqWYeQKsqvCynY3CCpL3cVVzPg \
+SOLANA_DEVNET_RPC_URL=https://api.devnet.solana.com \
+npm run initialize:devnet
+```
+
+The initializer hashes versioned, canonical display metadata, never geometry or private data. It is idempotent and fails if existing protocol/route accounts do not match the expected authority, thresholds, hashes, or owner.
+
 ## 4. Configure the website
 
 Public variables:
@@ -62,16 +79,13 @@ NEXT_PUBLIC_SOLANA_RPC_URL=https://api.devnet.solana.com
 NEXT_PUBLIC_MGM_PROGRAM_ID=<verified Devnet program>
 NEXT_PUBLIC_SUPABASE_URL=<project URL>
 NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=<publishable key>
-NEXT_PUBLIC_GOOGLE_MAPS_ENABLED=false
-NEXT_PUBLIC_GOOGLE_MAPS_API_KEY=<restricted browser key when enabled>
-NEXT_PUBLIC_GOOGLE_MAPS_MAP_ID=<map ID when enabled>
 ```
 
 `NEXT_PUBLIC_SITE_URL` is required for a public release and must be the site's HTTPS origin. A missing or invalid value builds safely with a reserved `.invalid` metadata origin and `noindex`; it must not be used for the public deployment.
 
 Leave the program ID blank to use labeled local demo mode. A non-empty invalid ID is shown as a configuration error.
 
-Google is optional. Before setting `NEXT_PUBLIC_GOOGLE_MAPS_ENABLED=true`, enable Maps JavaScript API and Places API (New), attach billing/budget alerts, restrict the browser key to the exact HTTPS deployment origins and only required APIs, and create a map ID. Never use a server key or unrestricted credential in the browser. Test the disabled, missing-key, rejected-key, and configured states.
+The map uses MapLibre with OpenFreeMap's keyless vector style. No map credential or billing account is required. Confirm that the deployment can reach `tiles.openfreemap.org`; MGM retains a local neutral-style fallback for route points and stored overlays.
 
 Build and start with `npm run build` and `npm run start`. Set the hosting health check to `/explore`; no wallet is required.
 

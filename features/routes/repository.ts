@@ -3,6 +3,7 @@ import { cache } from "react";
 import { z } from "zod";
 
 import { demoRoutes } from "./fixtures";
+import { satdobatoKingsCollegeRoadPath } from "./fixtures/satdobato-kings-college";
 import {
   crowdLevelSchema,
   demoRouteListSchema,
@@ -108,6 +109,10 @@ export const getRoutes = cache(async (): Promise<RouteResult> => {
         geometry: row.geometry_json.map(
           (point) => [point.longitude, point.latitude] as [number, number],
         ),
+        roadGuidance:
+          row.id === "satdobato-kings-college"
+            ? satdobatoKingsCollegeRoadPath
+            : null,
         stops: stopRows
           .filter((stop) => stop.route_id === row.id)
           .map((stop) => ({

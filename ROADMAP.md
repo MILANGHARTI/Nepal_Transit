@@ -72,4 +72,17 @@ Status: implementation and local verification complete; external Google, hosted 
 - wallet-signed comments, likes/dislikes, deletion, reports, cooldown, and replay protection
 - accessibility, responsive layout, tests, documentation, and three-minute demo update
 
-No Google directions response, live GPS, custom token, reward, payment, mainnet flow, or native application was added.
+No stored Google directions response, live GPS, custom token, reward, payment, mainnet flow, or native application was added.
+
+## Milestone 9 — road-following guidance
+
+Status: implementation and local automated verification complete; real Google credentials, verified destination Place ID, and public deployment remain external.
+
+- separate important markers from navigable road geometry across Google and MapLibre
+- current Routes Library `Route.computeRoutes()` adapter with minimal fields, debounce, and stale-response protection
+- primary Satdobato-to-King's College road-snapped demonstration with ordered text directions and OSM/OSRM fallback provenance
+- walking, bicycle, car, and explicit Nepal motorbike approximation behavior
+- Native Route editor with maximum 10 intermediate guidance points and pass-through/stop intent
+- migration `0006_road_routing.sql`, canonical hash update, tests, and operational documentation
+
+Live/following GPS remains outside the active website MVP because `AGENTS.md` explicitly excludes live or background GPS.

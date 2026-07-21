@@ -253,6 +253,7 @@ export async function POST(request: Request) {
         label: point.label,
         longitude: point.coordinates[0],
         latitude: point.coordinates[1],
+        waypoint_behavior: point.behavior,
         place_id:
           index === 0
             ? publication.route.origin.placeId

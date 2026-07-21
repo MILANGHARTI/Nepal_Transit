@@ -4,6 +4,7 @@ const encoder = new TextEncoder();
 
 const normalizedPoint = (point: NativeRoutePayload["routePoints"][number]) => ({
   label: point.label,
+  behavior: point.behavior,
   coordinates: [
     Number(point.coordinates[0].toFixed(6)),
     Number(point.coordinates[1].toFixed(6)),

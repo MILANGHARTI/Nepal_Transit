@@ -46,7 +46,7 @@ describe("Native Route hashing", () => {
   it("uses a stable versioned payload and excludes local point IDs", async () => {
     expect(canonicalNativeRoutePayload(payload)).not.toContain('"id"');
     await expect(hashNativeRoutePayloadHex(payload)).resolves.toBe(
-      "f6f1c652aa8814430e73d6b03abbdea0cfd1bead127dd24cdf66e664bf6ce070",
+      "14401a28be55f38170e45ea7e2e5f70cdd57f9aaf0ad97d6b1009853e32876a3",
     );
   });
 
@@ -63,6 +63,18 @@ describe("Native Route hashing", () => {
       })),
     };
     await expect(hashNativeRoutePayloadHex(equivalent)).resolves.toBe(
+      await hashNativeRoutePayloadHex(payload),
+    );
+  });
+
+  it("commits the contributor's pass-through or stop designation", async () => {
+    const changed = {
+      ...payload,
+      routePoints: payload.routePoints.map((point, index) =>
+        index === 0 ? { ...point, behavior: "pass-through" as const } : point,
+      ),
+    };
+    await expect(hashNativeRoutePayloadHex(changed)).resolves.not.toBe(
       await hashNativeRoutePayloadHex(payload),
     );
   });

@@ -62,12 +62,12 @@ export default function AboutPage() {
           <div className="mt-9 grid gap-5 md:grid-cols-2">
             {[
               [
-                "Google Maps (optional)",
-                "Provides streets, a visual map background, and place search when a restricted browser key is configured. Google does not verify MGM Native Routes.",
+                "OpenFreeMap + MapLibre",
+                "Provides a free, keyless vector street map using OpenStreetMap data. The basemap does not verify MGM Native Routes.",
               ],
               [
                 "MGM",
-                "Stores contributor-reviewed community routes, ordered waypoints, transportation details, local tips, and comments. Native Routes are community contributions—not official routes.",
+                "Stores contributor-reviewed important points, waypoint intent, transportation details, local tips, and comments. It never turns sparse markers into a claimed road route.",
               ],
               [
                 "Solana Devnet",
@@ -75,7 +75,7 @@ export default function AboutPage() {
               ],
               [
                 "Supabase",
-                "Stores searchable route data, MGM geometry, comments, reactions, and a trusted index of confirmed chain data. Browser access to trust fields is read-only.",
+                "Stores searchable route data, contributor points, comments, reactions, and a trusted index of confirmed chain data. Dense road paths remain off-chain.",
               ],
             ].map(([title, description]) => (
               <article

@@ -1,7 +1,9 @@
 "use client";
 
 import Link from "next/link";
+import { useMemo } from "react";
 
+import { RouteDirectionsPanel } from "@/components/maps/route-directions-panel";
 import { RouteMap } from "@/components/maps/route-map";
 import { useNativeRouteDemo } from "@/components/providers/native-route-demo-provider.web";
 import {
@@ -16,6 +18,8 @@ import {
   type NativeRoute,
   type NativeRouteComment,
 } from "@/features/native-routes/model";
+import { normalizeCommunityTravelMode } from "@/features/routes/routing/route-normalization";
+import { useRoadRouting } from "@/features/routes/routing/use-road-routing.web";
 
 import { NativeRouteCommentsWeb } from "./native-route-comments.web";
 
@@ -39,6 +43,33 @@ export function NativeRouteDetailWeb({
   const demo = useNativeRouteDemo();
   const route =
     demo.routes.find((candidate) => candidate.slug === slug) ?? indexedRoute;
+  const normalizedMode = normalizeCommunityTravelMode(
+    route?.travelMode ?? "car",
+  );
+  const routingPoints = useMemo(
+    () =>
+      route?.routePoints.map((point, index, points) => ({
+        ...point,
+        placeId:
+          index === 0
+            ? route.origin.placeId
+            : index === points.length - 1
+              ? route.destination.placeId
+              : null,
+        kind:
+          index === 0
+            ? ("origin" as const)
+            : index === points.length - 1
+              ? ("destination" as const)
+              : ("waypoint" as const),
+      })) ?? [],
+    [route],
+  );
+  const routing = useRoadRouting({
+    routeId: route?.id ?? "missing-native-route",
+    points: routingPoints,
+    mode: normalizedMode.mode,
+  });
 
   if (!route) {
     return (
@@ -70,7 +101,9 @@ export function NativeRouteDetailWeb({
     id: route.id,
     name: `${route.origin.label} to ${route.destination.label}`,
     color: verified ? "#176B4D" : "#A76516",
-    points: route.routePoints,
+    points: routingPoints,
+    path: routing.path?.path ?? null,
+    pathSource: routing.path?.provider ?? null,
     isCommunityRoute: true,
   };
 
@@ -170,14 +203,33 @@ export function NativeRouteDetailWeb({
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <h2 className="text-xl font-black">Community route map</h2>
             <span className="text-xs font-bold text-[var(--ink-soft)]">
-              Google or MapLibre background · MGM overlay
+              OpenFreeMap background · MGM overlay
             </span>
           </div>
           <RouteMap routes={[mapRoute]} label={`Map of ${mapRoute.name}`} />
-          <p className="mt-3 text-xs leading-5 text-[var(--ink-soft)]">
-            This line connects contributor-selected points. It is not Google
-            navigation, live GPS tracking, or official route geometry.
-          </p>
+          <div className="mt-4">
+            <RouteDirectionsPanel
+              origin={route.origin.label}
+              destination={route.destination.label}
+              mode={normalizedMode.mode}
+              routing={
+                normalizedMode.warning && routing.path
+                  ? {
+                      ...routing,
+                      path: {
+                        ...routing.path,
+                        warnings: [
+                          normalizedMode.warning,
+                          ...routing.path.warnings.filter(
+                            (warning) => warning !== normalizedMode.warning,
+                          ),
+                        ],
+                      },
+                    }
+                  : routing
+              }
+            />
+          </div>
         </div>
         <aside className="rounded-2xl border border-[var(--line)] bg-[var(--surface-strong)] p-6 sm:p-7">
           <h2 className="text-xl font-black">Ordered waypoints</h2>
@@ -196,7 +248,10 @@ export function NativeRouteDetailWeb({
                 <div>
                   <p className="text-sm font-black">{point.label}</p>
                   <p className="mt-1 text-xs text-[var(--ink-soft)]">
-                    Community point · {point.coordinates[1].toFixed(4)},{" "}
+                    {point.behavior === "pass-through"
+                      ? "Pass-through point"
+                      : "Stop"}{" "}
+                    · {point.coordinates[1].toFixed(4)},{" "}
                     {point.coordinates[0].toFixed(4)}
                   </p>
                 </div>

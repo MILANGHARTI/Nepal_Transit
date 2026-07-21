@@ -7,6 +7,6 @@
     "moduleResolution": "bundler",
     "types": ["node"]
   },
-  "include": ["sync-devnet-index.ts"],
+  "include": ["initialize-devnet.ts", "sync-devnet-index.ts"],
   "exclude": ["../node_modules", "../target"]
 }

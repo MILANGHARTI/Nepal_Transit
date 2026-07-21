@@ -73,30 +73,42 @@ values
     '2026-07-13T11:30:00Z'
   ),
   (
-    'kalanki-new-baneshwor',
-    encode(digest('kalanki-new-baneshwor', 'sha256'), 'hex'),
-    'Kalanki to New Baneshwor',
-    'Kalanki',
-    'New Baneshwor',
-    'A demonstration cross-city corridor through Soltee Mode, Kalimati, Tripureshwor, and Maitighar.',
-    40,
-    'delayed',
-    8400,
-    48,
-    '#A76516',
+    'satdobato-kings-college',
+    encode(digest('satdobato-kings-college', 'sha256'), 'hex'),
+    'Satdobato to King''s College Nepal',
+    'Satdobato',
+    'King''s College Nepal',
+    'A road-following demonstration through Gwarko, Koteshwor, New Baneshwor, and Bijuli Bazar to King''s College Nepal in Babarmahal.',
+    45,
+    'active',
+    9400,
+    22,
+    '#8C3B72',
     '[
-      {"latitude":27.6931,"longitude":85.2810},
-      {"latitude":27.6961,"longitude":85.2938},
-      {"latitude":27.6992,"longitude":85.2990},
-      {"latitude":27.6934,"longitude":85.3146},
-      {"latitude":27.6932,"longitude":85.3200},
-      {"latitude":27.6889,"longitude":85.3358}
+      {"latitude":27.658817,"longitude":85.324647},
+      {"latitude":27.660368,"longitude":85.326831},
+      {"latitude":27.666696,"longitude":85.332039},
+      {"latitude":27.667638,"longitude":85.333063},
+      {"latitude":27.671276,"longitude":85.339776},
+      {"latitude":27.675375,"longitude":85.343996},
+      {"latitude":27.678938,"longitude":85.349528},
+      {"latitude":27.683178,"longitude":85.349198},
+      {"latitude":27.685137,"longitude":85.347717},
+      {"latitude":27.685898,"longitude":85.346176},
+      {"latitude":27.688209,"longitude":85.335557},
+      {"latitude":27.690340,"longitude":85.335901},
+      {"latitude":27.692461,"longitude":85.329193},
+      {"latitude":27.691594,"longitude":85.328570},
+      {"latitude":27.689888,"longitude":85.328451},
+      {"latitude":27.690112,"longitude":85.328551},
+      {"latitude":27.690414,"longitude":85.327954},
+      {"latitude":27.688947,"longitude":85.328047}
     ]'::jsonb,
-    'busy',
-    12,
-    'Peak-hour congestion around Kalimati.',
+    'moderate',
+    0,
+    'Demonstration guidance only; road access and transport operations can change.',
     true,
-    '2026-07-15T06:45:00Z'
+    '2026-07-20T12:00:00Z'
   );
 
 insert into public.route_stops (
@@ -120,12 +132,12 @@ values
   ('lr-thapathali', 'lagankhel-ratnapark', 'Thapathali', 27.6902, 85.3150, 4, true),
   ('lr-tripureshwor', 'lagankhel-ratnapark', 'Tripureshwor', 27.6934, 85.3146, 5, true),
   ('lr-ratnapark', 'lagankhel-ratnapark', 'Ratnapark', 27.7068, 85.3153, 6, true),
-  ('kb-kalanki', 'kalanki-new-baneshwor', 'Kalanki', 27.6931, 85.2810, 1, true),
-  ('kb-soltee-mode', 'kalanki-new-baneshwor', 'Soltee Mode', 27.6961, 85.2938, 2, true),
-  ('kb-kalimati', 'kalanki-new-baneshwor', 'Kalimati', 27.6992, 85.2990, 3, true),
-  ('kb-tripureshwor', 'kalanki-new-baneshwor', 'Tripureshwor', 27.6934, 85.3146, 4, true),
-  ('kb-maitighar', 'kalanki-new-baneshwor', 'Maitighar', 27.6932, 85.3200, 5, true),
-  ('kb-new-baneshwor', 'kalanki-new-baneshwor', 'New Baneshwor', 27.6889, 85.3358, 6, true);
+  ('sk-satdobato', 'satdobato-kings-college', 'Satdobato', 27.658817, 85.324647, 1, true),
+  ('sk-gwarko', 'satdobato-kings-college', 'Gwarko', 27.666696, 85.332039, 2, true),
+  ('sk-koteshwor', 'satdobato-kings-college', 'Koteshwor', 27.678938, 85.349528, 3, true),
+  ('sk-new-baneshwor', 'satdobato-kings-college', 'New Baneshwor', 27.688209, 85.335557, 4, true),
+  ('sk-bijuli-bazar', 'satdobato-kings-college', 'Bijuli Bazar', 27.692461, 85.329193, 5, true),
+  ('sk-kings-college', 'satdobato-kings-college', 'King''s College Nepal', 27.6890512, 85.3279961, 6, true);
 
 delete from public.native_routes where is_demo = true;
 
@@ -187,7 +199,7 @@ values
     'A demonstration community microbus connection from Boudha toward Patan Dhoka.',
     '8Kd9sGqNwP2fMm4uVYc7Zx1Rb3Lt6AeHjQp5CnWs',
     132,
-    '53dd1f5321ac03ab549cea04e06dd7b2c435524ee44c6ad92e5227251cd16224',
+    'bcedc8619463817f0aa53ee9ddb49467a529db5407aedeb38bb4feb449b3723e',
     'verified',
     4,
     1,
@@ -222,7 +234,7 @@ values
     'A demonstration bicycle suggestion based on contributor-selected points.',
     '6Qp2Lw8mVr5aNc7xDs1Ht4Yk9Ze3BgUfJmWqR2Tb',
     96,
-    '9a1b48c13862347afd95cf73b93cfe40109fc71fd8a183cd92044859978b687a',
+    'faab6b8882712f6af5840add9601614198b9c60e1bdc0a9834c4911224b7c6f4',
     'pending',
     2,
     0,
@@ -237,17 +249,17 @@ values
   );
 
 insert into public.native_route_waypoints (
-  id, route_id, waypoint_order, point_kind, label, longitude, latitude
+  id, route_id, waypoint_order, point_kind, waypoint_behavior, label, longitude, latitude
 )
 values
-  ('35200000-0000-4000-8000-000000000001', '15200000-0000-4000-8000-000000000001', 0, 'origin', 'Boudha', 85.3616, 27.7215),
-  ('35200000-0000-4000-8000-000000000002', '15200000-0000-4000-8000-000000000001', 1, 'waypoint', 'Gaushala', 85.3437, 27.7074),
-  ('35200000-0000-4000-8000-000000000003', '15200000-0000-4000-8000-000000000001', 2, 'waypoint', 'New Baneshwor', 85.3358, 27.6889),
-  ('35200000-0000-4000-8000-000000000004', '15200000-0000-4000-8000-000000000001', 3, 'destination', 'Patan Dhoka', 85.3201, 27.6761),
-  ('35200000-0000-4000-8000-000000000005', '15200000-0000-4000-8000-000000000002', 0, 'origin', 'Kirtipur', 85.2778, 27.6780),
-  ('35200000-0000-4000-8000-000000000006', '15200000-0000-4000-8000-000000000002', 1, 'waypoint', 'Chobhar road junction', 85.2910, 27.6744),
-  ('35200000-0000-4000-8000-000000000007', '15200000-0000-4000-8000-000000000002', 2, 'waypoint', 'Balkhu', 85.2951, 27.6830),
-  ('35200000-0000-4000-8000-000000000008', '15200000-0000-4000-8000-000000000002', 3, 'destination', 'Kalimati', 85.2990, 27.6992);
+  ('35200000-0000-4000-8000-000000000001', '15200000-0000-4000-8000-000000000001', 0, 'origin', 'stop', 'Boudha', 85.3616, 27.7215),
+  ('35200000-0000-4000-8000-000000000002', '15200000-0000-4000-8000-000000000001', 1, 'waypoint', 'pass-through', 'Gaushala', 85.3437, 27.7074),
+  ('35200000-0000-4000-8000-000000000003', '15200000-0000-4000-8000-000000000001', 2, 'waypoint', 'pass-through', 'New Baneshwor', 85.3358, 27.6889),
+  ('35200000-0000-4000-8000-000000000004', '15200000-0000-4000-8000-000000000001', 3, 'destination', 'stop', 'Patan Dhoka', 85.3201, 27.6761),
+  ('35200000-0000-4000-8000-000000000005', '15200000-0000-4000-8000-000000000002', 0, 'origin', 'stop', 'Kirtipur', 85.2778, 27.6780),
+  ('35200000-0000-4000-8000-000000000006', '15200000-0000-4000-8000-000000000002', 1, 'waypoint', 'pass-through', 'Chobhar road junction', 85.2910, 27.6744),
+  ('35200000-0000-4000-8000-000000000007', '15200000-0000-4000-8000-000000000002', 2, 'waypoint', 'pass-through', 'Balkhu', 85.2951, 27.6830),
+  ('35200000-0000-4000-8000-000000000008', '15200000-0000-4000-8000-000000000002', 3, 'destination', 'stop', 'Kalimati', 85.2990, 27.6992);
 
 insert into public.native_route_comments (
   id,

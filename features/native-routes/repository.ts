@@ -2,6 +2,8 @@ import { createClient } from "@supabase/supabase-js";
 import { cache } from "react";
 import { z } from "zod";
 
+import { waypointBehaviorSchema } from "@/features/routes/routing/routing-types";
+
 import { demoNativeRouteComments, demoNativeRoutes } from "./fixtures";
 import type { NativeRoute, NativeRouteComment } from "./model";
 import {
@@ -58,6 +60,7 @@ const waypointRowSchema = z.object({
   longitude: z.number(),
   latitude: z.number(),
   waypoint_order: z.number().int(),
+  waypoint_behavior: waypointBehaviorSchema,
 });
 
 const verificationRowSchema = z.object({
@@ -156,6 +159,7 @@ export const getNativeRoutes = cache(
             id: point.id,
             label: point.label,
             coordinates: coordinate([point.longitude, point.latitude]),
+            behavior: point.waypoint_behavior,
           }));
         const first = points[0]?.coordinates ?? null;
         const last = points.at(-1)?.coordinates ?? null;

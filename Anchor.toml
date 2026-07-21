@@ -6,10 +6,10 @@ resolution = true
 skip-lint = false
 
 [programs.localnet]
-mgm_protocol = "Fg6PaFpoGXkYsidMpWxTWqkYqVGNgtGeK2hRZqkTV7v"
+mgm_protocol = "5AXn9TTKMhbtwAMGqLDqWYeQKsqvCynY3CCpL3cVVzPg"
 
 [programs.devnet]
-mgm_protocol = "Fg6PaFpoGXkYsidMpWxTWqkYqVGNgtGeK2hRZqkTV7v"
+mgm_protocol = "5AXn9TTKMhbtwAMGqLDqWYeQKsqvCynY3CCpL3cVVzPg"
 
 [provider]
 cluster = "Devnet"

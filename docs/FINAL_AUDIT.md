@@ -151,6 +151,22 @@ Use local demo mode unless the Devnet smoke checklist has already passed. Leave 
 
 ## 10. Release recommendation
 
-Submit MGM now as a **local/labeled hackathon demo** from `release/mvp-audit`. There is no blocking defect in the verified website or local-validator flow.
+Submit MGM as a labeled hackathon demo. The website, local-validator flow, executable Devnet program, initialized protocol, and three canonical route registrations are verified.
 
-Do not advertise live-chain or production Supabase readiness until an operator applies the migrations, reconciles and secures the deployment keypair/program ID, deploys to Devnet, runs `npm run verify:devnet`, performs the manual multi-wallet smoke lifecycle, deploys the website with server/public variables separated, and completes the public URL smoke test. Add a Git remote and push this audit branch for review; do not merge it into `main` before that review.
+Do not claim a completed live multi-wallet lifecycle, hosted Supabase integration, or public-site release until those remaining checks pass. Add a Git remote and push the review branch without force-pushing or merging it into `main` prematurely.
+
+## 11. Devnet and free-map follow-up — 2026-07-21
+
+- Follow-up branch: `feature/live-road-routing`.
+- The branch already contained 43 tracked modifications and 13 untracked paths from the user's road-routing/Native Routes work before this follow-up. Those changes were preserved. This follow-up intentionally overlaps the map, routing, dependency, configuration, and documentation files needed to replace the paid provider; unrelated changes were not discarded, reset, cleaned, or stashed.
+- A dedicated deployer wallet and program keypair were created outside the repository with owner-only filesystem permissions. No secret key, mnemonic, or keypair content was printed or copied into the project.
+- Public deployer address: `DWHa1PCvQAVZkBujKmJSbWxjm5BRDcSmworS9a95TkPA`.
+- Public program ID: `5AXn9TTKMhbtwAMGqLDqWYeQKsqvCynY3CCpL3cVVzPg`. `Anchor.toml`, `declare_id!`, and the SDK constant match this address.
+- Google Maps/Places/Routes runtime code and dependencies were removed. MapLibre now loads OpenFreeMap's keyless Liberty vector style and retains a local neutral-style fallback. No map key or billing account is required.
+- Browser QA confirmed the OpenFreeMap street labels, attribution, MGM markers, stored route overlay, a 620 × 382 desktop map, a 353 × 382 mobile map, no horizontal overflow at 375 px, and no browser console warnings/errors.
+- `npm run check` passed: 23 Vitest files / 95 tests, strict app/SDK/indexer typechecks, production build with 13 routes, and 13 production-server checks.
+- Rust formatting, Clippy with warnings denied, Cargo check, all 20 Rust tests, `anchor build`, and the temporary local-validator integration passed. The known Anchor dual-crate/LTO and syscall post-processing warnings remain. The final SBF binary is 422,136 bytes; the reported rent-exempt minimum is 2.93895744 Devnet SOL before deployment overhead.
+- The user funded the dedicated deployer with 5 Devnet SOL after the initial faucet limit. Deployment signature `GL7z2w3KhGy6E9WBLnLUfL6sE798wv4TCW87aa2qN5aED8CS6BsZjsjqcVAoXzJC4oH5srBxYZTbsyr8UadTh6G` finalized at slot `477774667`. The executable program has upgrade authority `DWHa1PCvQAVZkBujKmJSbWxjm5BRDcSmworS9a95TkPA`, program-data address `BQji76LhyAd3jc2XmxRXwqn5bHMVCJDuvVWSYsGCcNhw`, and 422,136 bytes of program data. `npm run verify:devnet` passes.
+- Protocol initialization signature `4Ceace74SmaMoS8GYZrRuJz1WCNQhyCHX2mJiPcKUxX3ecrvn3BzYDaKBCcEGBBgCoU8X5SbtmvhQvo7PsPgbZRJ` finalized. The protocol PDA is `C7d46r38hEgh6LiVSxGHbyQDLfquh1jTQYGHeu4oquyc`, configured for 3 verifiers, weight 30, a 7-day claim lifetime, and unpaused state.
+- Route registration signatures `4nHdNJNeL29tf1U5AqgGNJEaeB1gL3F8ny5GfzvD4iU4hs4ccdk24HYhyFhcpTNVvMNBVbwR7ZnnffA5D7kfgTxJ`, `29FntuKnmSexQCtKhcDsxLK4QvFcbhXk3jzgmgxKLwRU67UJwfKSdVHXx2kZKh6HRupp5Qegm8sLAVZmm7U2UVZx`, and `4F9jkFAvqYK6Wms1X4cieAtxpBD7ziGdTc69Z1gHE5MMZGAu7LEEZAiAncUhgo4SxeNHtPHwPKEEqaTXqnfgye3o` finalized. Their PDAs are `68aWnz1Yb6SsHZD7AgfuPfPz3tKDesHxXfgHtXJPdFLm`, `9Lx3aiBHmLFg29zcf2DmQEVR1QwGC2DWA5H5kSZtDHjo`, and `DEgeDJYmTUubCLRdzGiz9GYc751QWn3cLkG9zZn4ix3j`.
+- Rerunning `npm run initialize:devnet` sent no transactions and revalidated the protocol plus all three route hashes/metadata hashes. The deployer retains `2.00923824 SOL`; no unrelated transfer or live test lifecycle used the remaining funds.

@@ -8,29 +8,26 @@ import { useEffect, useRef } from "react";
 
 import type { RouteMapProps } from "./map-types";
 
-function createStyle(
+export const FREE_MAP_STYLE_URL =
+  "https://tiles.openfreemap.org/styles/liberty";
+
+export function createMapLibreRouteStyle(
   routes: RouteMapProps["routes"],
   selectedRouteId: string | null | undefined,
 ): StyleSpecification {
-  const sources: StyleSpecification["sources"] = {
-    "osm-raster": {
-      type: "raster",
-      tiles: ["https://tile.openstreetmap.org/{z}/{x}/{y}.png"],
-      tileSize: 256,
-      attribution: "© OpenStreetMap contributors",
-    },
-  };
+  const sources: StyleSpecification["sources"] = {};
   const layers: LayerSpecification[] = [
     {
       id: "background",
       type: "background",
       paint: { "background-color": "#eeeae0" },
     },
-    { id: "osm-raster", type: "raster", source: "osm-raster" },
   ];
 
   for (const route of routes) {
-    if (route.points.length < 2) continue;
+    if (!route.path || route.path.length < 2 || route.pathSource === "google") {
+      continue;
+    }
     const sourceId = `route-${route.id.replace(/[^a-zA-Z0-9_-]/g, "-")}`;
     sources[sourceId] = {
       type: "geojson",
@@ -39,7 +36,7 @@ function createStyle(
         properties: { routeId: route.id },
         geometry: {
           type: "LineString",
-          coordinates: route.points.map((point) => point.coordinates),
+          coordinates: route.path,
         },
       },
     };
@@ -95,7 +92,7 @@ export function MapLibreRouteMapWeb({
     try {
       map = new maplibregl.Map({
         container,
-        style: createStyle(routes, selectedRouteId),
+        style: FREE_MAP_STYLE_URL,
         center: [85.324, 27.695],
         zoom: 11.5,
         attributionControl: false,
@@ -123,24 +120,81 @@ export function MapLibreRouteMapWeb({
     map.addControl(
       new maplibregl.AttributionControl({
         compact: true,
-        customAttribution: "MGM community overlay · MapLibre",
+        customAttribution:
+          "© OpenStreetMap contributors · OpenFreeMap · MGM community overlay",
       }),
     );
+
+    let freeStyleReady = false;
+    let localFallbackApplied = false;
+    const lineInteractions = new Set<string>();
+    const addRouteOverlays = () => {
+      freeStyleReady = !localFallbackApplied;
+      const overlay = createMapLibreRouteStyle(routes, selectedRouteId);
+      for (const [sourceId, source] of Object.entries(overlay.sources)) {
+        if (!map.getSource(sourceId)) map.addSource(sourceId, source);
+      }
+      for (const layer of overlay.layers) {
+        if (layer.id === "background" || map.getLayer(layer.id)) continue;
+        map.addLayer(layer);
+      }
+      for (const route of routes) {
+        if (
+          !onSelectRoute ||
+          !route.path ||
+          route.path.length < 2 ||
+          route.pathSource === "google"
+        ) {
+          continue;
+        }
+        const lineId = `route-${route.id.replace(/[^a-zA-Z0-9_-]/g, "-")}-line`;
+        if (lineInteractions.has(lineId)) continue;
+        lineInteractions.add(lineId);
+        map.on("click", lineId, () => onSelectRoute(route.id));
+        map.on("mouseenter", lineId, () => {
+          map.getCanvas().style.cursor = "pointer";
+        });
+        map.on("mouseleave", lineId, () => {
+          map.getCanvas().style.cursor = "";
+        });
+      }
+    };
+    map.on("style.load", addRouteOverlays);
+    map.on("error", () => {
+      if (freeStyleReady || localFallbackApplied) return;
+      localFallbackApplied = true;
+      map.setStyle(createMapLibreRouteStyle(routes, selectedRouteId));
+    });
 
     const bounds = new maplibregl.LngLatBounds();
     const markers: maplibregl.Marker[] = [];
 
     for (const route of routes) {
+      if (route.pathSource !== "google") {
+        route.path?.forEach((coordinate) => bounds.extend(coordinate));
+      }
       route.points.forEach((point, pointIndex) => {
         bounds.extend(point.coordinates);
         const element = document.createElement("button");
         element.type = "button";
-        element.className = "route-map-marker";
+        element.className = `route-map-marker route-map-marker--${
+          point.kind ?? "waypoint"
+        }`;
         element.style.backgroundColor = route.color;
-        element.textContent = String(pointIndex + 1);
+        const glyphText =
+          point.kind === "origin"
+            ? "A"
+            : point.kind === "destination"
+              ? "B"
+              : point.kind === "public-stop"
+                ? `S${pointIndex + 1}`
+                : String(pointIndex + 1);
+        element.textContent = glyphText;
         element.setAttribute(
           "aria-label",
-          `${pointIndex + 1}. ${point.label} on ${route.name}`,
+          `${glyphText}. ${point.label} on ${route.name}${
+            point.behavior === "pass-through" ? " · pass-through" : ""
+          }`,
         );
         element.addEventListener("click", (event) => {
           event.stopPropagation();
@@ -155,7 +209,7 @@ export function MapLibreRouteMapWeb({
           .setLngLat(point.coordinates)
           .setPopup(
             new maplibregl.Popup({ offset: 16 }).setText(
-              `${pointIndex + 1}. ${point.label}${route.isCommunityRoute ? " · Community route" : ""}`,
+              `${glyphText}. ${point.label}${route.isCommunityRoute ? " · Community route" : ""}`,
             ),
           )
           .addTo(map);
@@ -167,17 +221,6 @@ export function MapLibreRouteMapWeb({
         }
         markers.push(marker);
       });
-
-      const lineId = `route-${route.id.replace(/[^a-zA-Z0-9_-]/g, "-")}-line`;
-      if (onSelectRoute && route.points.length >= 2) {
-        map.on("click", lineId, () => onSelectRoute(route.id));
-        map.on("mouseenter", lineId, () => {
-          map.getCanvas().style.cursor = "pointer";
-        });
-        map.on("mouseleave", lineId, () => {
-          map.getCanvas().style.cursor = "";
-        });
-      }
     }
 
     if (!bounds.isEmpty()) {

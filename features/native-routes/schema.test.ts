@@ -49,6 +49,7 @@ describe("Native Route validation", () => {
         id: "bad",
         label: "Bad",
         coordinates: [181, 91] as [number, number],
+        behavior: "stop" as const,
       },
     ];
     expect(nativeRoutePayloadSchema.safeParse(malformed).success).toBe(false);
@@ -60,6 +61,7 @@ describe("Native Route validation", () => {
         id: `point-${index}`,
         label: `Point ${index}`,
         coordinates: [85 + index / 1_000, 27.6] as [number, number],
+        behavior: "pass-through" as const,
       }),
     );
     expect(nativeRoutePayloadSchema.safeParse(tooMany).success).toBe(false);

@@ -37,8 +37,13 @@ async function waitForServer() {
 const checks = [
   ["/", 200, "Know before"],
   ["/explore", 200, "5 routes found"],
-  ["/explore?origin=Kalanki&destination=Baneshwor", 200, "1 route found"],
+  [
+    "/explore?origin=Satdobato&destination=King%27s%20College%20Nepal",
+    200,
+    "1 route found",
+  ],
   ["/routes/ratnapark-koteshwor", 200, "Ordered stops"],
+  ["/routes/satdobato-kings-college", 200, "Ordered directions"],
   ["/contribute", 200, "Share local route knowledge"],
   ["/contribute?mode=native", 200, "Native Route builder"],
   ["/verify", 200, "Community verification"],

@@ -1,4 +1,8 @@
 import { demoRouteListSchema } from "./schema";
+import {
+  satdobatoKingsCollegeImportantPoints,
+  satdobatoKingsCollegeRoadPath,
+} from "./fixtures/satdobato-kings-college";
 
 export const demoRoutes = demoRouteListSchema.parse([
   {
@@ -22,6 +26,7 @@ export const demoRoutes = demoRouteListSchema.parse([
       [85.349, 27.6845],
       [85.3497, 27.6786],
     ],
+    roadGuidance: null,
     stops: [
       {
         id: "rp-ratnapark",
@@ -82,6 +87,7 @@ export const demoRoutes = demoRouteListSchema.parse([
       [85.3146, 27.6934],
       [85.3153, 27.7068],
     ],
+    roadGuidance: null,
     stops: [
       {
         id: "lr-lagankhel",
@@ -127,69 +133,32 @@ export const demoRoutes = demoRouteListSchema.parse([
     isDemo: true,
   },
   {
-    id: "kalanki-new-baneshwor",
+    id: "satdobato-kings-college",
     routeHash:
-      "20c284578b6935fb839266eb0106c1f377a91a8cfcfbaae22ea6618cc093c31b",
-    name: "Kalanki to New Baneshwor",
-    origin: "Kalanki",
-    destination: "New Baneshwor",
+      "6506cf88c1ec5a0462589be92cb18d7d2c2b96767f19cda3a7d79c06b126f73e",
+    name: "Satdobato to King's College Nepal",
+    origin: "Satdobato",
+    destination: "King's College Nepal",
     description:
-      "A demonstration cross-city corridor through Soltee Mode, Kalimati, Tripureshwor, and Maitighar.",
-    fareNpr: 40,
-    status: "delayed",
-    confidence: 84,
-    durationMinutes: 48,
-    color: "#A76516",
-    geometry: [
-      [85.281, 27.6931],
-      [85.2938, 27.6961],
-      [85.299, 27.6992],
-      [85.3146, 27.6934],
-      [85.32, 27.6932],
-      [85.3358, 27.6889],
-    ],
-    stops: [
-      {
-        id: "kb-kalanki",
-        name: "Kalanki",
-        order: 1,
-        coordinates: [85.281, 27.6931],
-      },
-      {
-        id: "kb-soltee-mode",
-        name: "Soltee Mode",
-        order: 2,
-        coordinates: [85.2938, 27.6961],
-      },
-      {
-        id: "kb-kalimati",
-        name: "Kalimati",
-        order: 3,
-        coordinates: [85.299, 27.6992],
-      },
-      {
-        id: "kb-tripureshwor",
-        name: "Tripureshwor",
-        order: 4,
-        coordinates: [85.3146, 27.6934],
-      },
-      {
-        id: "kb-maitighar",
-        name: "Maitighar",
-        order: 5,
-        coordinates: [85.32, 27.6932],
-      },
-      {
-        id: "kb-new-baneshwor",
-        name: "New Baneshwor",
-        order: 6,
-        coordinates: [85.3358, 27.6889],
-      },
-    ],
-    crowdLevel: "busy",
-    delayMinutes: 12,
-    roadWarning: "Peak-hour congestion around Kalimati.",
-    lastVerifiedAt: "2026-07-15T06:45:00.000Z",
+      "A road-following demonstration from Satdobato through Gwarko, Koteshwor, New Baneshwor, and Bijuli Bazar to King's College Nepal in Babarmahal.",
+    fareNpr: 45,
+    status: "active",
+    confidence: 94,
+    durationMinutes: 22,
+    color: "#8C3B72",
+    geometry: satdobatoKingsCollegeRoadPath.path,
+    roadGuidance: satdobatoKingsCollegeRoadPath,
+    stops: satdobatoKingsCollegeImportantPoints.map((point, index) => ({
+      id: point.id,
+      name: point.label,
+      order: index + 1,
+      coordinates: point.coordinates,
+    })),
+    crowdLevel: "moderate",
+    delayMinutes: 0,
+    roadWarning:
+      "Demonstration guidance only; road access and transport operations can change.",
+    lastVerifiedAt: "2026-07-20T12:00:00.000Z",
     isDemo: true,
   },
 ]);

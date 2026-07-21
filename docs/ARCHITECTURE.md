@@ -7,7 +7,8 @@ MGM is a website-only Next.js App Router project. Public pages are server-render
 ```text
 Browser
   ├─ public Next.js pages
-  ├─ optional Google Maps/Places or MapLibre/OpenStreetMap display
+  ├─ provider-neutral points, road paths, directions, and editor state
+  ├─ keyless MapLibre/OpenFreeMap display with MGM route overlays
   ├─ Wallet Standard connection, Devnet transactions, and signed messages
   └─ optional, labeled in-memory demo state
         │
@@ -23,9 +24,13 @@ Solana Devnet
   └─ Anchor claims and Native Route proposals, verification, finalization, reputation
 ```
 
-`features/routes` owns audited transit schemas, fixtures, search, formatting, and repository reads. `features/claims` owns the unchanged claim schemas, demo rules, public index reads, and browser chain actions. `features/native-routes` owns route payload validation, fixtures, trust ranking, demo transitions, signed-action messages, and browser Devnet/gateway calls. Provider-neutral props isolate route pages from the `.web.tsx` Google and MapLibre implementations. All reusable Solana binary/PDA/instruction logic remains in `packages/mgm-sdk`. The Anchor program is in `programs/mgm_protocol`; versioned SQL is in `supabase/migrations`.
+`features/routes` owns audited transit schemas, fixtures, search, formatting, repository reads, and normalized routing domain types. `features/claims` owns the unchanged claim schemas, demo rules, public index reads, and browser chain actions. `features/native-routes` owns route payload validation, fixtures, trust ranking, demo transitions, signed-action messages, and browser Devnet/gateway calls. Provider-neutral props isolate route pages from the browser-only MapLibre implementation. All reusable Solana binary/PDA/instruction logic remains in `packages/mgm-sdk`. The Anchor program is in `programs/mgm_protocol`; versioned SQL is in `supabase/migrations`.
 
-Route geometry, stops, descriptions, detailed place references, free-form notes, comments, reactions, reports, and search stay off-chain. The canonical Native Route payload uses versioned JSON and ordered `[longitude, latitude]` points; only its SHA-256 digest, travel-mode enum, proposal identity, votes, final state, and reputation effects go to Solana. Supabase never overrides final chain state.
+Important route points and rendered paths are separate data. `MapRouteOverlay.points` supplies origin/destination/waypoint/public-stop markers. `MapRouteOverlay.path` is optional and must come from a normalized `RoutePath`. MapLibre never derives a path from marker coordinates and renders only legitimate stored road geometry.
+
+The browser-only routing hook validates endpoints and selects only a compatible, separately sourced stored fixture. If none exists, markers and text remain visible with an explicit unavailable state and no fabricated straight line.
+
+Route geometry, stops, descriptions, detailed place references, free-form notes, comments, reactions, reports, and search stay off-chain. The canonical Native Route payload uses versioned JSON, ordered `[longitude, latitude]` points, and pass-through/stop intent; only its SHA-256 digest, travel-mode enum, proposal identity, votes, final state, and reputation effects go to Solana. Dense OSRM paths and turn instructions are excluded from the canonical payload. Supabase never overrides final chain state.
 
 ## Write paths
 

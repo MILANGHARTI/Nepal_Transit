@@ -11,6 +11,7 @@ import {
   type LocationOption,
   type SelectedLocation,
 } from "@/components/maps/location-selector.web";
+import { RouteDirectionsPanel } from "@/components/maps/route-directions-panel";
 import { RouteMap } from "@/components/maps/route-map";
 import { useNativeRouteDemo } from "@/components/providers/native-route-demo-provider.web";
 import { useMgmWalletStatus } from "@/components/wallet/wallet-provider.web";
@@ -22,6 +23,8 @@ import {
   travelModeIcons,
 } from "@/features/native-routes/model";
 import {
+  MAX_NATIVE_ROUTE_INTERMEDIATE_WAYPOINTS,
+  MAX_NATIVE_ROUTE_WAYPOINTS,
   nativeRoutePayloadSchema,
   travelModeSchema,
   type NativeRouteCoordinate,
@@ -29,6 +32,8 @@ import {
   type NativeRoutePoint,
   type TravelMode,
 } from "@/features/native-routes/schema";
+import { normalizeCommunityTravelMode } from "@/features/routes/routing/route-normalization";
+import { useRoadRouting } from "@/features/routes/routing/use-road-routing.web";
 import { hashNativeRoutePayloadHex } from "@/lib/hashing/native-route";
 
 const inputClass =
@@ -56,8 +61,9 @@ function point(
   id: string,
   label: string,
   coordinates: NativeRouteCoordinate,
+  behavior: NativeRoutePoint["behavior"] = "stop",
 ): NativeRoutePoint {
-  return { id, label, coordinates };
+  return { id, label, coordinates, behavior };
 }
 
 function endpoints(
@@ -66,8 +72,13 @@ function endpoints(
 ): NativeRoutePoint[] {
   if (!origin.coordinates || !destination.coordinates) return [];
   return [
-    point("native-origin", origin.label, origin.coordinates),
-    point("native-destination", destination.label, destination.coordinates),
+    point("native-origin", origin.label, origin.coordinates, "stop"),
+    point(
+      "native-destination",
+      destination.label,
+      destination.coordinates,
+      "stop",
+    ),
   ];
 }
 
@@ -254,12 +265,23 @@ export function NativeRouteBuilderWeb({
 
   const addPoint = useCallback(
     (coordinates: NativeRouteCoordinate) => {
-      if (routePoints.length < 2 || routePoints.length >= 25) return;
+      if (routePoints.length < 2) return;
+      if (routePoints.length >= MAX_NATIVE_ROUTE_WAYPOINTS) {
+        setError(
+          `You can add up to ${MAX_NATIVE_ROUTE_INTERMEDIATE_WAYPOINTS} road guidance points.`,
+        );
+        return;
+      }
       const destinationPoint = routePoints.at(-1)!;
       const waypointIndex = routePoints.length - 1;
       pushPoints([
         ...routePoints.slice(0, -1),
-        point(crypto.randomUUID(), `Waypoint ${waypointIndex}`, coordinates),
+        point(
+          crypto.randomUUID(),
+          `Waypoint ${waypointIndex}`,
+          coordinates,
+          "pass-through",
+        ),
         destinationPoint,
       ]);
     },
@@ -287,17 +309,62 @@ export function NativeRouteBuilderWeb({
     [pushPoints, routePoints],
   );
 
+  const normalizedRoutingMode = normalizeCommunityTravelMode(
+    travelMode ?? "car",
+  );
+  const routingPoints = useMemo(
+    () =>
+      routePoints.map((routePoint, index, points) => ({
+        ...routePoint,
+        placeId:
+          index === 0
+            ? origin.placeId
+            : index === points.length - 1
+              ? destination.placeId
+              : null,
+        kind:
+          index === 0
+            ? ("origin" as const)
+            : index === points.length - 1
+              ? ("destination" as const)
+              : ("waypoint" as const),
+      })),
+    [destination.placeId, origin.placeId, routePoints],
+  );
+  const routing = useRoadRouting({
+    routeId: "native-builder",
+    points: routingPoints,
+    mode: normalizedRoutingMode.mode,
+  });
+  const displayedRouting =
+    normalizedRoutingMode.warning && routing.path
+      ? {
+          ...routing,
+          path: {
+            ...routing.path,
+            warnings: [
+              normalizedRoutingMode.warning,
+              ...routing.path.warnings.filter(
+                (warning) => warning !== normalizedRoutingMode.warning,
+              ),
+            ],
+          },
+        }
+      : routing;
+
   const routeOverlay = useMemo(
     () => [
       {
         id: "native-builder",
         name: `${origin.label || "Origin"} to ${destination.label || "Destination"}`,
         color: "#B4233B",
-        points: routePoints,
+        points: routingPoints,
+        path: routing.path?.path ?? null,
+        pathSource: routing.path?.provider ?? null,
         isCommunityRoute: true,
       },
     ],
-    [destination.label, origin.label, routePoints],
+    [destination.label, origin.label, routing.path, routingPoints],
   );
 
   const goToStep = (nextStep: number) => {
@@ -551,7 +618,8 @@ export function NativeRouteBuilderWeb({
               <h3 className="text-lg font-black">Build the community route</h3>
               <p className="mt-1 text-sm text-[var(--ink-soft)]">
                 Tap the map to add an intermediate point. Drag markers when the
-                active provider supports it.
+                active provider supports it. You can add up to 10 road guidance
+                points.
               </p>
             </div>
             {routePoints.length === 0 ? (
@@ -574,6 +642,15 @@ export function NativeRouteBuilderWeb({
               onMovePoint={movePoint}
             />
           </div>
+          <div className="mt-4">
+            <RouteDirectionsPanel
+              origin={origin.label}
+              destination={destination.label}
+              mode={normalizedRoutingMode.mode}
+              routing={displayedRouting}
+              title="Native Route road guidance"
+            />
+          </div>
           <div className="mt-5 flex flex-wrap gap-2">
             <button
               type="button"
@@ -591,11 +668,23 @@ export function NativeRouteBuilderWeb({
             </button>
             <button
               type="button"
+              disabled={routePoints.length === 0}
+              onClick={() => pushPoints([])}
+              className={`${buttonClass} border border-[var(--line)]`}
+            >
+              Clear route
+            </button>
+            <button
+              type="button"
               onClick={setEndpointPoints}
               className={`${buttonClass} border border-[var(--line)]`}
             >
-              Clear waypoints
+              Reset to endpoints
             </button>
+            <span className="self-center text-xs font-bold text-[var(--ink-soft)]">
+              {Math.max(0, routePoints.length - 2)}/
+              {MAX_NATIVE_ROUTE_INTERMEDIATE_WAYPOINTS} guidance points
+            </span>
           </div>
           <ol
             className="mt-5 grid gap-2"
@@ -611,22 +700,56 @@ export function NativeRouteBuilderWeb({
                   <span className="grid size-7 place-items-center rounded-full bg-[var(--crimson)] text-xs font-black text-white">
                     {index + 1}
                   </span>
-                  <input
-                    aria-label={`Point ${index + 1} label`}
-                    value={routePoint.label}
-                    onChange={(event) =>
-                      renamePoint(
-                        routePoint.id,
-                        event.target.value,
-                        index === 0
-                          ? "origin"
-                          : index === routePoints.length - 1
-                            ? "destination"
-                            : null,
-                      )
-                    }
-                    className="min-h-10 min-w-0 flex-1 rounded-lg border border-[var(--line)] bg-white px-3 text-sm"
-                  />
+                  <div className="min-w-[12rem] flex-1">
+                    <label className="text-[0.65rem] font-black tracking-[0.06em] text-[var(--ink-soft)] uppercase">
+                      Approximate address or label
+                      <input
+                        aria-label={`Point ${index + 1} label`}
+                        value={routePoint.label}
+                        onChange={(event) =>
+                          renamePoint(
+                            routePoint.id,
+                            event.target.value,
+                            index === 0
+                              ? "origin"
+                              : index === routePoints.length - 1
+                                ? "destination"
+                                : null,
+                          )
+                        }
+                        className="mt-1 min-h-10 w-full min-w-0 rounded-lg border border-[var(--line)] bg-white px-3 text-sm font-medium tracking-normal text-[var(--ink)] normal-case"
+                      />
+                    </label>
+                    <p className="mt-1 break-all text-[0.7rem] text-[var(--ink-soft)]">
+                      {routePoint.coordinates[1].toFixed(6)},{" "}
+                      {routePoint.coordinates[0].toFixed(6)}
+                    </p>
+                  </div>
+                  <label className="text-[0.65rem] font-black tracking-[0.06em] text-[var(--ink-soft)] uppercase">
+                    Point type
+                    <select
+                      aria-label={`Point ${index + 1} type`}
+                      value={routePoint.behavior}
+                      disabled={endpoint}
+                      onChange={(event) =>
+                        pushPoints(
+                          routePoints.map((candidate) =>
+                            candidate.id === routePoint.id
+                              ? {
+                                  ...candidate,
+                                  behavior: event.target.value as
+                                    "pass-through" | "stop",
+                                }
+                              : candidate,
+                          ),
+                        )
+                      }
+                      className="mt-1 min-h-10 rounded-lg border border-[var(--line)] bg-white px-2 text-xs font-bold tracking-normal text-[var(--ink)] normal-case disabled:bg-[var(--canvas)]"
+                    >
+                      <option value="pass-through">Pass-through</option>
+                      <option value="stop">Stop</option>
+                    </select>
+                  </label>
                   {!endpoint ? (
                     <div className="flex gap-1">
                       <button
@@ -759,7 +882,18 @@ export function NativeRouteBuilderWeb({
       {step === 5 && review ? (
         <div className="mt-7">
           <div className="grid gap-6 lg:grid-cols-[1.1fr_0.9fr]">
-            <RouteMap routes={routeOverlay} label="Native Route review map" />
+            <div>
+              <RouteMap routes={routeOverlay} label="Native Route review map" />
+              <div className="mt-4">
+                <RouteDirectionsPanel
+                  origin={review.origin.label}
+                  destination={review.destination.label}
+                  mode={normalizedRoutingMode.mode}
+                  routing={displayedRouting}
+                  title="Reviewed road guidance"
+                />
+              </div>
+            </div>
             <div>
               <h3 className="text-xl font-black">
                 {review.origin.label} → {review.destination.label}
@@ -781,10 +915,56 @@ export function NativeRouteBuilderWeb({
                   <dt>Cost</dt>
                   <dd className="font-black">NPR {review.estimatedCostNpr}</dd>
                 </div>
+                <div className="flex justify-between gap-4 border-b border-[var(--line)] pb-3">
+                  <dt>Routed distance</dt>
+                  <dd className="font-black">
+                    {displayedRouting.path
+                      ? `${(displayedRouting.path.distanceMeters / 1_000).toFixed(1)} km`
+                      : "Unavailable"}
+                  </dd>
+                </div>
                 <div className="flex justify-between gap-4">
                   <dt>Ordered points</dt>
                   <dd className="font-black">{review.routePoints.length}</dd>
                 </div>
+              </dl>
+              <h4 className="mt-5 text-sm font-black">
+                Ordered contributor points
+              </h4>
+              <ol className="mt-3 grid gap-2 text-xs">
+                {review.routePoints.map((routePoint, index) => (
+                  <li
+                    key={routePoint.id}
+                    className="rounded-lg border border-[var(--line)] bg-[var(--canvas)] p-3"
+                  >
+                    <strong>
+                      {index + 1}. {routePoint.label}
+                    </strong>
+                    <span className="ml-2 text-[var(--ink-soft)]">
+                      {routePoint.behavior}
+                    </span>
+                  </li>
+                ))}
+              </ol>
+              <dl className="mt-5 grid gap-2 text-xs">
+                {[
+                  ["Best travel time", review.bestTravelTime],
+                  ["Accessibility", review.accessibilityInfo],
+                  ["Traffic warning", review.trafficWarning],
+                  ["Road condition", review.roadConditionWarning],
+                  ["Local tip", review.localTip],
+                  ["Description", review.description],
+                ].map(([label, value]) => (
+                  <div
+                    key={label}
+                    className="rounded-lg bg-[var(--canvas)] p-3"
+                  >
+                    <dt className="font-black">{label}</dt>
+                    <dd className="mt-1 text-[var(--ink-soft)]">
+                      {value ?? "Not provided"}
+                    </dd>
+                  </div>
+                ))}
               </dl>
               <div className="mt-5 rounded-xl bg-[var(--canvas)] p-4 text-xs leading-5 text-[var(--ink-soft)]">
                 <p>

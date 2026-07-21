@@ -17,6 +17,7 @@
     "sdk:typecheck": "tsc --noEmit -p packages/mgm-sdk/tsconfig.json",
     "indexer:typecheck": "tsc --noEmit -p scripts/tsconfig.json",
     "index:devnet": "tsx scripts/sync-devnet-index.ts",
+    "initialize:devnet": "tsx scripts/initialize-devnet.ts",
     "verify:devnet": "node scripts/verify-devnet.mjs",
     "program:fmt": "cargo fmt --all -- --check",
     "program:lint": "cargo clippy --workspace --all-targets --locked -- -D warnings",
@@ -26,7 +27,6 @@
     "program:test:integration": "sh scripts/run-anchor-integration.sh"
   },
   "dependencies": {
-    "@googlemaps/js-api-loader": "^2.1.1",
     "@hookform/resolvers": "5.4.0",
     "@solana/wallet-adapter-base": "0.9.27",
     "@solana/wallet-adapter-react": "0.15.39",
@@ -49,7 +49,6 @@
     "@testing-library/jest-dom": "6.9.1",
     "@testing-library/react": "16.3.2",
     "@testing-library/user-event": "14.6.1",
-    "@types/google.maps": "^3.65.2",
     "@types/node": "25.0.10",
     "@types/react": "19.2.17",
     "@types/react-dom": "19.2.3",

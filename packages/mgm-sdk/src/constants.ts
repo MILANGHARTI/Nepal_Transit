@@ -14,7 +14,7 @@ export const MGM_DEVNET_GENESIS_HASH =
   "EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG";
 export const MGM_DEFAULT_DEVNET_RPC_URL = "https://api.devnet.solana.com";
 export const MGM_LOCAL_PROGRAM_ID = new PublicKey(
-  "Fg6PaFpoGXkYsidMpWxTWqkYqVGNgtGeK2hRZqkTV7v",
+  "5AXn9TTKMhbtwAMGqLDqWYeQKsqvCynY3CCpL3cVVzPg",
 );
 
 export const MIN_VERIFIERS = 3;

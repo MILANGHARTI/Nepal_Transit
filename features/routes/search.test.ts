@@ -10,7 +10,7 @@ describe("demo route fixtures", () => {
     expect(demoRoutes.map((route) => route.name)).toEqual([
       "Ratnapark to Koteshwor",
       "Lagankhel to Ratnapark",
-      "Kalanki to New Baneshwor",
+      "Satdobato to King's College Nepal",
     ]);
     expect(demoRoutes.every((route) => route.isDemo)).toBe(true);
   });
@@ -37,11 +37,11 @@ describe("route search", () => {
   it("matches an origin and destination without a wallet", () => {
     const result = filterRoutes(
       demoRoutes,
-      parseRouteSearch({ origin: "Kalanki", destination: "Baneshwor" }),
+      parseRouteSearch({ origin: "Satdobato", destination: "King's College" }),
     );
 
     expect(result).toHaveLength(1);
-    expect(result[0]?.id).toBe("kalanki-new-baneshwor");
+    expect(result[0]?.id).toBe("satdobato-kings-college");
   });
 
   it("matches intermediate stops", () => {

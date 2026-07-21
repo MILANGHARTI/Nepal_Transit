@@ -11,28 +11,29 @@ Apply these files in order:
 3. `0003_chain_index_sync.sql` — source slots and chain observation timestamps.
 4. `0004_release_integrity.sql` — canonical hash/address/signature checks, nonnegative/range constraints, partial signature uniqueness, and removal of the obsolete reward column.
 5. `0005_native_routes.sql` — Native Routes, ordered waypoints, indexed proposal verifications, comments, reactions, reports, replay nonces, constraints, triggers, indexes, and read-only public RLS.
+6. `0006_road_routing.sql` — pass-through/stop waypoint intent and the maximum-10-intermediate/12-total point constraint.
 
 Then apply `supabase/seed.sql`. It deletes and recreates only rows marked as demonstration data and always produces exactly these audited transit routes:
 
 - Ratnapark to Koteshwor
 - Lagankhel to Ratnapark
-- Kalanki to New Baneshwor
+- Satdobato to King's College Nepal
 
 The seed also recreates two visibly labeled Native Route proposal fixtures and their ordered points/comments with fixed UUIDs. Running the seed repeatedly is idempotent for all demo rows.
 
 ## Native Route tables
 
-| Table                            | Purpose                                                                       |
-| -------------------------------- | ----------------------------------------------------------------------------- |
-| `native_routes`                  | Searchable versioned route payload metadata plus trusted indexed chain state. |
-| `native_route_waypoints`         | Maximum 25 ordered contributor-reviewed MGM points.                           |
-| `native_route_verifications`     | Confirmed proposal-verification accounts indexed from Devnet.                 |
-| `native_route_comments`          | Pseudonymous, maximum-300-character off-chain comments and aggregate counts.  |
-| `native_route_comment_reactions` | One like/dislike per comment and wallet.                                      |
-| `native_route_reports`           | One moderation report per comment and wallet.                                 |
-| `native_route_action_nonces`     | One-use replay protection for wallet-signed mutations.                        |
+| Table                            | Purpose                                                                                |
+| -------------------------------- | -------------------------------------------------------------------------------------- |
+| `native_routes`                  | Searchable versioned route payload metadata plus trusted indexed chain state.          |
+| `native_route_waypoints`         | Maximum 12 ordered points (origin, 10 intermediates, destination) plus routing intent. |
+| `native_route_verifications`     | Confirmed proposal-verification accounts indexed from Devnet.                          |
+| `native_route_comments`          | Pseudonymous, maximum-300-character off-chain comments and aggregate counts.           |
+| `native_route_comment_reactions` | One like/dislike per comment and wallet.                                               |
+| `native_route_reports`           | One moderation report per comment and wallet.                                          |
+| `native_route_action_nonces`     | One-use replay protection for wallet-signed mutations.                                 |
 
-Database constraints bound modes, statuses, coordinates, duration/cost, text sizes, base58 addresses/signatures, hashes, reputation, and nonnegative counters. The payload version, hash, submitter identity, demonstration/live classification, proposal address, and original publication signature are immutable after insert. One live row and one explicitly labeled demo row may share a payload hash, so a fixture can never block or be converted into a real proposal. Non-demo verified/rejected rows require confirmed chain indexing metadata. Triggers enforce waypoint count, comment cooldown, no self-like, reaction/report totals, route community totals, and soft-delete comment/like counts.
+Database constraints bound modes, statuses, coordinates, pass-through/stop intent, duration/cost, text sizes, base58 addresses/signatures, hashes, reputation, and nonnegative counters. The payload version, hash, submitter identity, demonstration/live classification, proposal address, and original publication signature are immutable after insert. One live row and one explicitly labeled demo row may share a payload hash, so a fixture can never block or be converted into a real proposal. Non-demo verified/rejected rows require confirmed chain indexing metadata. Triggers enforce waypoint count, comment cooldown, no self-like, reaction/report totals, route community totals, and soft-delete comment/like counts. Dense provider paths and turn instructions are not persisted in these tables.
 
 ## Access model
 

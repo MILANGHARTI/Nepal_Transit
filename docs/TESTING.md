@@ -14,9 +14,9 @@ npm run build
 npm run test:e2e
 ```
 
-`npm run check` runs this website release sequence. The Native Route feature suite currently totals 20 Vitest files and 80 tests. It adds map configuration/loader-failure fallback, Explore search/filter/sort/card-map synchronization/no-results, builder steps/reorder/remove/undo/review, payload validation and fixed hashing, comment create/validation/reaction rollback/delete/report, Ed25519 signed actions, RLS/migration contracts, ranking, Native Route verification cards, SDK PDAs/instructions/decoders, and demo rules to all existing claim/profile/transaction coverage.
+`npm run check` runs this website release sequence. The road-routing suite covers the keyless OpenFreeMap style, marker/path separation, refusal of legacy provider geometry, route bounds and instruction normalization, Satdobato fallback compatibility/provenance, mode mapping, Nepal motorbike warnings, explicit no-result behavior, editor add/drag-hook/remove/reorder/undo/clear/reset/10-point limit/type intent, payload validation and hashing, plus all prior Explore, claims, comments, reputation, SDK, migration, and demo rules.
 
-The production-server E2E script starts `next start`, checks all public routes including the Native Route builder/detail, exercises route filtering, and verifies the missing-route 404. It runs with Google disabled and does not require a wallet extension or live third-party RPC.
+The production-server E2E script starts `next start`, checks all public routes including the Native Route builder/detail, exercises route filtering, and verifies the missing-route 404. It does not require a map credential, wallet extension, or live third-party RPC.
 
 ## Anchor
 
@@ -33,9 +33,9 @@ Twenty Rust unit tests cover initialization, route/claim and Native Route propos
 
 ## Browser and responsive QA
 
-Verify `/explore`, `/contribute?mode=native`, `/verify`, `/about`, and a Native Route detail at 375, 768, 1024, and 1440 CSS pixels. Check no horizontal overflow, defined map height, reachable controls, visible focus, card stacking, ordered text alternatives, dialogs/details fitting the viewport, map/card synchronization, and a clean console. Automated tests mock Google and never call a billable API.
+Verify `/explore`, `/contribute?mode=native`, `/verify`, `/about`, and a Native Route detail at 375, 768, 1024, and 1440 CSS pixels. Check no horizontal overflow, defined map height, reachable controls, visible focus, card stacking, ordered text alternatives, dialogs/details fitting the viewport, map/card synchronization, OpenStreetMap/OpenFreeMap attribution, and a clean console.
 
-Build once with Google disabled and once with `NEXT_PUBLIC_GOOGLE_MAPS_ENABLED=true` plus non-secret test-shaped browser configuration. That proves compile-time configuration only; it does not prove a real Google map. A real configured-map claim requires manual testing with a valid billed, origin/API-restricted key.
+Test once with network access to confirm the OpenFreeMap vector style, and once with `tiles.openfreemap.org` blocked to confirm the local neutral-style fallback. Desktop/mobile geolocation remains out of scope and must not be requested.
 
 ## Manual Devnet smoke test
 

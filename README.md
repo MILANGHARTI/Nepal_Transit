@@ -1,185 +1,216 @@
-# MGM
+# MGM — Nepal Transit Commons
 
-MGM is a website for community-verified public transportation information in Nepal. The project uses a Next.js website for public access and an Anchor program on Solana Devnet as its trust layer.
+<div align="center">
 
-> Native Routes feature build. The audited claim flow remains intact and the website now adds optional Google Maps/Places, a MapLibre fallback, contributor-selected routes and waypoints, Devnet Native Route proposals, signed off-chain comments/reactions, and deterministic trust ranking. Local demo mode remains available when external infrastructure is absent.
+**Know before you board.**
 
-## Requirements
+Community-verified public transport information for Nepal, with public route discovery on the web and a transparent trust trail on Solana Devnet.
 
-- Node.js 22.13 or newer (Node.js 24 LTS is recommended)
-- npm 10 or newer
-- Rust and Cargo
-- Solana CLI 2.3.0
-- Anchor CLI 0.32.1
+[![CI](https://github.com/MILANGHARTI/Nepal_Transit/actions/workflows/ci.yml/badge.svg)](https://github.com/MILANGHARTI/Nepal_Transit/actions/workflows/ci.yml)
+[![Live demo](https://img.shields.io/badge/live-Vercel-000000?logo=vercel)](https://nepal-transit.vercel.app)
+[![Next.js](https://img.shields.io/badge/Next.js-16-000000?logo=nextdotjs)](https://nextjs.org/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![Solana](https://img.shields.io/badge/Solana-Devnet-14F195?logo=solana&logoColor=000000)](https://explorer.solana.com/address/5AXn9TTKMhbtwAMGqLDqWYeQKsqvCynY3CCpL3cVVzPg?cluster=devnet)
 
-The tested and missing local tool versions are recorded in [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md).
+[Live application](https://nepal-transit.vercel.app) · [Three-minute demo](docs/DEMO.md) · [Architecture](docs/ARCHITECTURE.md) · [Deployment](docs/DEPLOYMENT.md) · [Final audit](docs/FINAL_AUDIT.md)
 
-## Website setup
+</div>
+
+> [!IMPORTANT]
+> MGM is a public-interest hackathon project, not an official government or transport-authority service. All seeded routes are clearly marked demonstration data.
+
+## Product at a glance
+
+MGM turns scattered local transit knowledge into information commuters can inspect and verify. Anyone can browse the three canonical demonstration transit routes and clearly labeled Native Route proposals without an account or wallet. A browser wallet is only required when a contributor submits or verifies an update.
+
+| Capability       | MVP behavior                                                                         |
+| ---------------- | ------------------------------------------------------------------------------------ |
+| Route discovery  | Search three canonical transit routes and clearly separated Native Route proposals   |
+| Route details    | Ordered stops, fare, service status, trust history, and road guidance when available |
+| Community claims | Fare, stop, delay, crowd, road-condition, and service-status updates                 |
+| Verification     | Independent confirm/challenge votes and permissionless finalization                  |
+| Reputation       | Simple pseudonymous contributor reputation tied to a wallet                          |
+| Maps             | Free, keyless MapLibre/OpenFreeMap street map with a safe local fallback             |
+| Data             | Supabase when configured; validated local fixtures when it is not                    |
+| Trust layer      | Anchor program deployed to Solana Devnet—never mainnet                               |
+
+## Screenshots
+
+### Route discovery
+
+![MGM route explorer showing community routes on a free street map](docs/screenshots/route-explorer.png)
+
+### Public landing page
+
+![MGM landing page with the Know before you board message](docs/screenshots/home.png)
+
+## Why MGM
+
+Public transport knowledge in Nepal is often current but informal: commuters know which vehicle to take, what it costs, and whether a route is operating, yet that information can be difficult to discover or validate. MGM provides a focused public workflow:
+
+1. Browse route information without creating an account.
+2. Submit an update with a browser wallet.
+3. Let independent commuters confirm or challenge it.
+4. Finalize the outcome on Solana Devnet and expose the history publicly.
+
+The system deliberately avoids tokens, payments, location tracking, and speculative incentives. Trust comes from attributable verification, not financial rewards.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    U["Public web user"] --> W["Next.js application"]
+    W --> M["MapLibre + OpenFreeMap"]
+    W --> D{"Supabase configured?"}
+    D -->|Yes| S["Searchable route and indexed chain data"]
+    D -->|No| F["Validated local demo fixtures"]
+    W --> C["Browser wallet"]
+    C --> P["MGM Anchor program\nSolana Devnet"]
+    P --> I["Trusted server-side indexer"]
+    I --> S
+```
+
+Only hashes, claim state, verification outcomes, route counters, and reputation are finalized on-chain. Route geometry, photographs, raw GPS, and personal travel history stay off-chain. The active MVP does not request live location.
+
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/PROTOCOL.md](docs/PROTOCOL.md), and [docs/DATABASE.md](docs/DATABASE.md) for the complete trust and data model.
+
+## Verified Devnet deployment
+
+| Item                   | Address                                                                                                                                              |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Network                | Solana Devnet                                                                                                                                        |
+| Program                | [`5AXn…VzPg`](https://explorer.solana.com/address/5AXn9TTKMhbtwAMGqLDqWYeQKsqvCynY3CCpL3cVVzPg?cluster=devnet)                                       |
+| Protocol PDA           | [`C7d4…quyc`](https://explorer.solana.com/address/C7d46r38hEgh6LiVSxGHbyQDLfquh1jTQYGHeu4oquyc?cluster=devnet)                                       |
+| Deployment transaction | [`GL7z…Th6G`](https://explorer.solana.com/tx/GL7z2w3KhGy6E9WBLnLUfL6sE798wv4TCW87aa2qN5aED8CS6BsZjsjqcVAoXzJC4oH5srBxYZTbsyr8UadTh6G?cluster=devnet) |
+
+The initialized protocol requires three independent verifiers and a verification weight of 30. Three canonical demonstration-route PDAs are registered. Deployment keys are intentionally stored outside this repository and are never required to browse the website.
+
+## Technology
+
+- **Web:** Next.js 16 App Router, React 19, strict TypeScript, Tailwind CSS
+- **Trust layer:** Solana Devnet, Anchor 0.32.1, Rust
+- **Wallets:** Solana Wallet Standard through Wallet Adapter
+- **Data:** Supabase PostgreSQL with versioned migrations and local fixture fallback
+- **Maps:** MapLibre GL, OpenFreeMap, OpenStreetMap data, stored OSRM-derived demo guidance
+- **Validation:** Zod at application boundaries
+- **Quality:** ESLint, Prettier, Vitest, strict type checks, production builds, browser E2E smoke checks, Rustfmt, Clippy, Cargo tests
+- **Delivery:** GitHub Actions and Vercel
+
+## Run locally
+
+### Prerequisites
+
+- Node.js 22.13+ (Node.js 24 LTS recommended)
+- npm 10+
+- Rust and Cargo for program checks
+- Solana CLI 2.3.0 and Anchor CLI 0.32.1 for Anchor build/deployment workflows
+
+### Start the website
 
 ```bash
-npm install
+git clone https://github.com/MILANGHARTI/Nepal_Transit.git
+cd Nepal_Transit
+npm clean-install
+cp .env.example .env.local
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000). Route browsing works without a wallet or environment variables.
+Open [http://localhost:3000](http://localhost:3000). The site works immediately with validated local fixtures; no wallet, map key, Supabase project, or paid API is required for browsing.
 
-Available website routes:
+### Public environment variables
 
-- `/` — landing page
-- `/about` — project charter and boundaries
-- `/explore` — trust-ranked transit and Native Route search with synchronized cards and map
-- `/routes/[routeId]` — route map, ordered stops, service data, and public claim history
-- `/native-routes/[slug]` — Native Route map, ordered waypoints, trust history, and comments
-- `/contribute` — the unchanged six-type claim flow plus a five-step Native Route builder
-- `/verify` — existing claims plus Native Route confirm/challenge/finalize cards
-- `/profile` — connected-wallet reputation, counters, and contribution history
-- `/demo` — live browser-wallet and Devnet-client readiness
-
-## Browser wallets and Devnet
-
-MGM uses Solana Wallet Standard discovery through Wallet Adapter. Compatible installed wallets such as Phantom, Solflare, and Backpack appear in the connection dialog without wallet-specific bundles. Connection is always user initiated; MGM does not auto-connect.
-
-The public site remains fully browsable without a wallet. Before any signed transaction, the client verifies the configured RPC against the Solana Devnet genesis hash, checks for Devnet SOL, enables preflight, and waits for confirmed RPC status. It never reports success from a signature alone.
-
-`NEXT_PUBLIC_MGM_PROGRAM_ID` must remain blank until a real MGM Devnet deployment exists. A blank or invalid value keeps chain actions disabled instead of falling back to the local development program address.
-
-When the value is blank, the contribution and verification pages provide a visibly labeled in-memory demonstration path. It requires a connected wallet identity, creates no Solana signature, never writes Supabase, and resets on reload. It must never be presented as Devnet activity.
-
-## Optional Google Maps and Places
-
-The website uses MapLibre by default and requires no Google credential. To opt in, enable Maps JavaScript API and Places API (New) in a billed Google Cloud project, create a browser key restricted to the deployed website origins and only those APIs, create a map ID, and set:
-
-```text
-NEXT_PUBLIC_GOOGLE_MAPS_ENABLED=true
-NEXT_PUBLIC_GOOGLE_MAPS_API_KEY=<restricted browser key>
-NEXT_PUBLIC_GOOGLE_MAPS_MAP_ID=<map ID>
+```dotenv
+NEXT_PUBLIC_SITE_URL=http://localhost:3000
+NEXT_PUBLIC_SOLANA_RPC_URL=https://api.devnet.solana.com
+NEXT_PUBLIC_MGM_PROGRAM_ID=5AXn9TTKMhbtwAMGqLDqWYeQKsqvCynY3CCpL3cVVzPg
 ```
 
-If the feature is disabled, the key is missing, or the loader fails, MGM explains the condition and switches to MapLibre. Google supplies only the optional street background and place-search interface. Contributor-reviewed MGM points remain the route source; Google does not verify Native Routes, and MGM does not store map tiles or Google-generated directions responses.
+Supabase is optional for the public demo. Server-only indexer and write-path variables are documented in [.env.example](.env.example) and [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md). Never expose a service-role key through a `NEXT_PUBLIC_` variable.
 
-## Native Routes
+## Quality gates
 
-A Native Route is a community suggestion built from ordered contributor-selected `[longitude, latitude]` points. Walking, bicycle, motorbike, car, bus, microbus, tempo, and mixed modes are supported. Waypoint editing is free and requests no signature. Final demo publication is unsigned and tab-local; final live publication creates one normal-fee Devnet transaction.
-
-The canonical version-1 JSON payload includes the reviewed locations, ordered points, mode, duration, cost, and optional travel notes. Its SHA-256 digest goes to Solana; geometry, detailed places, warnings, comments, and reactions remain off-chain. Three independent verifiers plus the configured weight threshold are required before accepted/rejected finalization.
-
-## TypeScript SDK
-
-All client-side Solana helpers live in `packages/mgm-sdk`:
-
-- deterministic PDAs for claims and Native Route proposals/verifications
-- typed instruction builders for all ten MGM instructions
-- account decoders for claims, proposals, verifications, routes, profiles, and protocol data while preserving 64-bit values as `bigint`
-- Devnet-only confirmed transaction handling and normalized user-facing errors
-- Devnet Solana Explorer transaction and address links
-
-Run its strict typecheck with:
+The GitHub Actions workflow runs the complete website release gate and an independent Rust program gate on every push and pull request.
 
 ```bash
-npm run sdk:typecheck
-```
-
-## Route data
-
-Without Supabase credentials, MGM automatically uses the three audited transit fixtures plus clearly labeled Native Route proposal fixtures. To use a hosted Supabase project, apply the migrations and seed in order, then provide the publishable values from `.env.example`:
-
-```text
-supabase/migrations/0001_mgm_mvp.sql
-supabase/migrations/0002_route_details.sql
-supabase/migrations/0003_chain_index_sync.sql
-supabase/migrations/0004_release_integrity.sql
-supabase/migrations/0005_native_routes.sql
-supabase/seed.sql
-```
-
-Never put a Supabase service-role key in a browser environment variable.
-
-After a real Devnet deployment, synchronize confirmed program accounts from a trusted environment:
-
-```bash
-npm run index:devnet
-```
-
-This command requires the server-only `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `MGM_PROGRAM_ID`, and optional `SOLANA_DEVNET_RPC_URL` variables documented in `.env.example`. It needs no signing key. The same server-only key powers wallet-signed comment/reaction route handlers and confirmed-publication indexing; it is never bundled into the browser. The public website has read-only table access, and Solana remains the source of truth for final trust state.
-
-## Quality checks
-
-```bash
-npm run format:check
-npm run lint
-npm run typecheck
-npm run sdk:typecheck
-npm run indexer:typecheck
-npm test
-npm run build
-npm run test:e2e
-```
-
-Run all website checks with:
-
-```bash
+# Formatting, lint, all TypeScript projects, 95 tests,
+# production build, and 13 browser E2E checks
 npm run check
-```
 
-## Anchor program
-
-Install the pinned Solana and Anchor versions first, then run:
-
-```bash
-npm run program:check
-npm run program:build
+# Rust formatting, Clippy, and protocol tests
+npm run program:fmt
+npm run program:lint
 npm run program:test
+
+# Anchor SBF/IDL and throwaway local-validator integration
+npm run program:build
 npm run program:test:integration
 ```
 
-`program:check` performs a normal Rust host compilation, `program:test` runs the protocol rule tests, and `program:build` performs the Solana SBF and IDL build through Anchor. `program:test:integration` creates a throwaway keypair in the system temporary directory, deploys the program to a temporary local validator, executes the complete instruction flow, and deletes the keypair afterward. It never targets Devnet.
+| Automated check              | Command                                                   | CI  |
+| ---------------------------- | --------------------------------------------------------- | :-: |
+| Formatting                   | `npm run format:check`                                    |  ✓  |
+| ESLint                       | `npm run lint`                                            |  ✓  |
+| Strict app/SDK/indexer types | `npm run typecheck`, `sdk:typecheck`, `indexer:typecheck` |  ✓  |
+| Unit and component tests     | `npm test`                                                |  ✓  |
+| Production build             | `npm run build`                                           |  ✓  |
+| Browser smoke suite          | `npm run test:e2e`                                        |  ✓  |
+| Rustfmt, Clippy, Cargo tests | `npm run program:fmt`, `program:lint`, `program:test`     |  ✓  |
 
-The protocol supports:
-
-- singleton protocol initialization and authority-controlled pause state
-- pseudonymous contributor profiles starting at 100 reputation
-- authority-registered route PDAs containing hashes, not route geometry
-- typed fare, status, stop, delay, crowd, and road-condition claims
-- one verification PDA per claim and verifier wallet
-- Native Route proposal PDAs containing a versioned route hash and bounded mode enum
-- one Native Route verification PDA per proposal and verifier wallet
-- permissionless finalization after at least three independent verifications
-- accepted/rejected route counters and bounded reputation updates
-
-See [docs/BLOCKCHAIN.md](docs/BLOCKCHAIN.md) and [docs/PROTOCOL.md](docs/PROTOCOL.md) for PDA seeds, account fields, thresholds, and finalization requirements. Deployment is an operator action and is never inferred from local build artifacts.
+Read the test strategy and current evidence in [docs/TESTING.md](docs/TESTING.md) and [docs/FINAL_AUDIT.md](docs/FINAL_AUDIT.md).
 
 ## Repository layout
 
 ```text
-app/                  Next.js App Router entry point
-components/           layout, claims, reputation, route, map, wallet, and UI components
-features/claims/      claim validation, chain actions, demo rules, fixtures, and index reads
-features/native-routes/ Native Route schemas, ranking, chain/gateway actions, fixtures, and rules
-features/routes/      validated fixtures, search, formatting, and route data loading
-lib/hashing/          canonical claim and Native Route SHA-256 helpers
-programs/mgm_protocol Anchor program, accounts, rules, and tests
-packages/mgm-sdk/     TypeScript PDAs, instructions, decoders, transactions, and links
-supabase/             versioned PostgreSQL migrations and demo seed
-tests/                frontend and protocol tests
-test/                 shared Vitest setup
-scripts/              local-validator and trusted Devnet index maintenance scripts
-docs/                 project and milestone documentation
+app/                    Next.js routes, metadata, and server handlers
+components/             Browser integrations and reusable interface components
+features/               Claims, routes, Native Routes, repositories, and rules
+lib/                    Shared hashing, metadata, and Supabase helpers
+packages/mgm-sdk/       PDAs, instructions, decoders, transactions, and links
+programs/mgm_protocol/  Anchor program, accounts, rules, and Rust tests
+scripts/                E2E, Devnet initialization, indexing, and verification
+supabase/               Versioned migrations and clearly labeled demo seed
+docs/                   Architecture, security, testing, deployment, and demo docs
 ```
 
-## Scope and safety
+## Data and map integrity
 
-- Website only; no Expo, React Native, Android, or iOS application.
-- Solana Devnet only; no custom token or mainnet payments.
-- Raw GPS, route geometry, photos, and personal travel history stay off-chain.
-- Never commit private keys, seed phrases, service-role keys, or deployment keypairs.
-- MGM is not an official government or transportation-authority service.
+- Exactly three canonical Nepal transit routes ship with the MVP, all labeled as demonstration data; Native Route fixtures are shown separately as community proposals.
+- A route line is rendered only when valid stored road guidance exists; MGM does not draw deceptive straight lines between sparse markers.
+- OpenFreeMap provides the keyless vector basemap. A local neutral style preserves route-point usability if remote map resources fail.
+- The project does not scrape or bulk-download community tile servers.
+- MGM does not claim parity with proprietary traffic, live navigation, or global place inventories.
 
-## Release documentation
+## Security and privacy
 
-- [Deployment runbook](docs/DEPLOYMENT.md)
+- Browsing never requires a wallet.
+- Wallet connection is explicit and user initiated; MGM does not store seed phrases or private keys.
+- Signed transactions are restricted to the configured Solana Devnet genesis hash, use preflight, and wait for confirmed status.
+- Client and API input is validated with Zod.
+- Raw GPS, route geometry, photographs, and personal travel history remain off-chain.
+- No custom token, reward flow, mainnet payment, or DAO governance exists.
+
+Please review [docs/SECURITY.md](docs/SECURITY.md) before reporting a vulnerability. Do not disclose secrets or exploitable details in a public issue.
+
+## Demo and release documentation
+
+- [Three-minute presentation flow](docs/DEMO.md)
+- [Deployment and rollback runbook](docs/DEPLOYMENT.md)
 - [Blockchain integration](docs/BLOCKCHAIN.md)
 - [Database and indexer](docs/DATABASE.md)
-- [Security policy](docs/SECURITY.md)
-- [Testing](docs/TESTING.md)
-- [Three-minute demo](docs/DEMO.md)
+- [Road-routing implementation](docs/ROAD_ROUTING_IMPLEMENTATION.md)
+- [Compatibility matrix](docs/COMPATIBILITY.md)
 - [Final audit report](docs/FINAL_AUDIT.md)
+
+## Project boundaries
+
+MGM is intentionally a website-only, three-route Devnet MVP. It does not include native mobile releases, live/background GPS, nationwide route coverage, AI, a token, monetary rewards, mainnet payments, ZK identity, or governance. These boundaries keep the submission inspectable, honest, and safe.
+
+## Acknowledgements
+
+MGM uses OpenStreetMap data through OpenFreeMap for the public basemap and stored OpenStreetMap/OSRM-derived geometry for its reviewed road-guidance demonstration. Map data remains subject to the respective provider and contributor terms and attribution requirements.
+
+---
+
+<div align="center">
+Built in Nepal for a clearer, more trustworthy public-transit experience.
+</div>

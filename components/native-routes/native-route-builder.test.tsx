@@ -158,6 +158,36 @@ describe("Native Route builder", () => {
     expect(within(list).getAllByRole("listitem")).toHaveLength(4);
   });
 
+  it("enforces ten guidance points and supports point type, clear, and reset", async () => {
+    const user = userEvent.setup();
+    render(
+      <NativeRouteBuilderWeb
+        locationOptions={locations}
+        initialOrigin="Ratnapark"
+        initialDestination="Koteshwor"
+      />,
+    );
+    await reachRouteStep(user);
+    for (let index = 0; index < 11; index += 1) {
+      await user.click(screen.getByRole("button", { name: "Add waypoint A" }));
+    }
+    const list = screen.getByRole("list", {
+      name: "Ordered Native Route points",
+    });
+    expect(within(list).getAllByRole("listitem")).toHaveLength(12);
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "up to 10 road guidance points",
+    );
+    await user.selectOptions(screen.getByLabelText("Point 2 type"), "stop");
+    expect(screen.getByLabelText("Point 2 type")).toHaveValue("stop");
+    await user.click(screen.getByRole("button", { name: "Clear route" }));
+    expect(within(list).queryAllByRole("listitem")).toHaveLength(0);
+    await user.click(
+      screen.getByRole("button", { name: "Reset to endpoints" }),
+    );
+    expect(within(list).getAllByRole("listitem")).toHaveLength(2);
+  });
+
   it("reaches review and publishes only after explicit confirmation", async () => {
     const user = userEvent.setup();
     render(
