@@ -170,3 +170,13 @@ Do not claim a completed live multi-wallet lifecycle, hosted Supabase integratio
 - Protocol initialization signature `4Ceace74SmaMoS8GYZrRuJz1WCNQhyCHX2mJiPcKUxX3ecrvn3BzYDaKBCcEGBBgCoU8X5SbtmvhQvo7PsPgbZRJ` finalized. The protocol PDA is `C7d46r38hEgh6LiVSxGHbyQDLfquh1jTQYGHeu4oquyc`, configured for 3 verifiers, weight 30, a 7-day claim lifetime, and unpaused state.
 - Route registration signatures `4nHdNJNeL29tf1U5AqgGNJEaeB1gL3F8ny5GfzvD4iU4hs4ccdk24HYhyFhcpTNVvMNBVbwR7ZnnffA5D7kfgTxJ`, `29FntuKnmSexQCtKhcDsxLK4QvFcbhXk3jzgmgxKLwRU67UJwfKSdVHXx2kZKh6HRupp5Qegm8sLAVZmm7U2UVZx`, and `4F9jkFAvqYK6Wms1X4cieAtxpBD7ziGdTc69Z1gHE5MMZGAu7LEEZAiAncUhgo4SxeNHtPHwPKEEqaTXqnfgye3o` finalized. Their PDAs are `68aWnz1Yb6SsHZD7AgfuPfPz3tKDesHxXfgHtXJPdFLm`, `9Lx3aiBHmLFg29zcf2DmQEVR1QwGC2DWA5H5kSZtDHjo`, and `DEgeDJYmTUubCLRdzGiz9GYc751QWn3cLkG9zZn4ix3j`.
 - Rerunning `npm run initialize:devnet` sent no transactions and revalidated the protocol plus all three route hashes/metadata hashes. The deployer retains `2.00923824 SOL`; no unrelated transfer or live test lifecycle used the remaining funds.
+
+## 12. Public release follow-up — 2026-07-21
+
+- Repository: `https://github.com/MILANGHARTI/Nepal_Transit`, public, default branch `main`.
+- Production website: `https://nepal-transit.vercel.app` on Vercel project `mgm01/nepal-transit`.
+- GitHub repository metadata now includes a release description, production homepage, and focused Nepal/transit/Next.js/Solana/MapLibre topics.
+- The README includes real production-build screenshots, architecture, Devnet Explorer evidence, setup, test gates, security/privacy boundaries, and release documentation links.
+- Local release verification passed immediately before publishing: formatting, ESLint, strict app/SDK/indexer typechecks, 23 Vitest files with 95 tests, production build, 13 production browser checks, Rustfmt, Clippy with warnings denied, 20 Rust tests, and `npm audit --omit=dev` with zero findings.
+- Vercel stores only public site/RPC/program values for the deployed MVP. No wallet keypair, GitHub token, Supabase service-role key, or local environment file was uploaded.
+- The native Vercel GitHub App connection was unavailable because the active Vercel account is not linked to the repository owner's GitHub login. Automatic delivery is instead implemented as a least-privilege GitHub Actions workflow triggered only after `main` CI succeeds; its Vercel access values are encrypted repository secrets.

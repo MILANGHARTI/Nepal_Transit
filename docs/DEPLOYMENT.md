@@ -83,6 +83,8 @@ NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=<publishable key>
 
 `NEXT_PUBLIC_SITE_URL` is required for a public release and must be the site's HTTPS origin. A missing or invalid value builds safely with a reserved `.invalid` metadata origin and `noindex`; it must not be used for the public deployment.
 
+Current public release: `https://nepal-transit.vercel.app` on Vercel project `mgm01/nepal-transit`. The `Deploy` GitHub Actions workflow runs only after the `CI` workflow succeeds on `main`, then pulls the production configuration, performs a Vercel build, and deploys the prebuilt result. Its Vercel token, organization ID, and project ID are encrypted GitHub repository secrets and must never be copied into source files or workflow logs.
+
 Leave the program ID blank to use labeled local demo mode. A non-empty invalid ID is shown as a configuration error.
 
 The map uses MapLibre with OpenFreeMap's keyless vector style. No map credential or billing account is required. Confirm that the deployment can reach `tiles.openfreemap.org`; MGM retains a local neutral-style fallback for route points and stored overlays.

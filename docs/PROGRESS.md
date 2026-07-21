@@ -1,5 +1,18 @@
 # Progress
 
+## Public GitHub and Vercel release — 2026-07-21
+
+Status: public repository and production website live; automated production delivery configured.
+
+- Published the audited project to `https://github.com/MILANGHARTI/Nepal_Transit` with `main` as the default branch.
+- Added a professional README with architecture, verified Devnet references, quality gates, real production-build screenshots, security boundaries, and a three-minute demo link.
+- Added repository description, homepage, focused topics, contribution guidance, pull-request safety checks, Dependabot, and separate website/Anchor CI jobs.
+- Created and configured the Vercel project `mgm01/nepal-transit` with the Next.js framework preset and public Devnet environment values.
+- Deployed the production application to `https://nepal-transit.vercel.app` and confirmed an HTTP 200 response.
+- Added a post-CI production workflow so a successful `main` CI run deploys the verified commit to the existing Vercel project. Vercel credentials and project identifiers are stored as encrypted GitHub Actions secrets, not in the repository.
+- Added `.vercelignore` so local Anchor validator sockets, build artifacts, environment files, logs, and keypair-shaped files cannot enter a CLI deployment bundle.
+- The native Vercel GitHub App could not connect because the active Vercel account does not have the repository owner's GitHub login linked. The protected GitHub Actions deployment workflow provides automatic production delivery without weakening repository or account access.
+
 ## Free map and Devnet deployment — 2026-07-21
 
 Status: free map migration, Devnet deployment, protocol initialization, and three-route registration verified.
