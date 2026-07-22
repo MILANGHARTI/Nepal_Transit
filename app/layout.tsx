@@ -9,6 +9,7 @@ import { SolanaWalletProviderWeb } from "@/components/wallet/wallet-provider.web
 import { resolveMetadataSite } from "@/lib/metadata/site";
 
 import "@solana/wallet-adapter-react-ui/styles.css";
+import "maplibre-gl/dist/maplibre-gl.css";
 import "./globals.css";
 
 const metadataSite = resolveMetadataSite(

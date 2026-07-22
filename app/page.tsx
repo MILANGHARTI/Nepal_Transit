@@ -1,4 +1,15 @@
+"use client";
+
+import { useConnection, useWallet } from "@solana/wallet-adapter-react";
+import { WalletMultiButton } from "@solana/wallet-adapter-react-ui";
+import {
+  LAMPORTS_PER_SOL,
+  PublicKey,
+  SystemProgram,
+  Transaction,
+} from "@solana/web3.js";
 import Link from "next/link";
+import { useCallback, useEffect, useState } from "react";
 
 import { ButtonLink } from "@/components/ui/button-link";
 import { DemoDataWarning } from "@/components/ui/demo-data-warning";
@@ -34,6 +45,255 @@ const previewRoutes = [
     tone: "#8C3B72",
   },
 ];
+
+function SolanaWalletCard() {
+  const { connection } = useConnection();
+  const { publicKey, connected, sendTransaction } = useWallet();
+
+  // Balance state
+  const [balance, setBalance] = useState<number | null>(null);
+  const [balanceLoading, setBalanceLoading] = useState<boolean>(false);
+  const [balanceError, setBalanceError] = useState<string | null>(null);
+
+  // Send SOL form state
+  const [recipient, setRecipient] = useState<string>("");
+  const [amount, setAmount] = useState<string>("");
+  const [sending, setSending] = useState<boolean>(false);
+  const [txResult, setTxResult] = useState<string | null>(null);
+  const [txError, setTxError] = useState<string | null>(null);
+
+  // Fetch balance helper
+  const fetchBalance = useCallback(async () => {
+    if (!publicKey) return;
+    setBalanceLoading(true);
+    setBalanceError(null);
+    try {
+      const lamports = await connection.getBalance(publicKey);
+      setBalance(lamports / LAMPORTS_PER_SOL);
+    } catch (err: unknown) {
+      const msg =
+        err instanceof Error ? err.message : "Failed to fetch balance";
+      setBalanceError(msg);
+    } finally {
+      setBalanceLoading(false);
+    }
+  }, [connection, publicKey]);
+
+  useEffect(() => {
+    if (connected && publicKey) {
+      const timeoutId = setTimeout(() => {
+        void fetchBalance();
+      }, 0);
+      return () => clearTimeout(timeoutId);
+    }
+  }, [connected, publicKey, fetchBalance]);
+
+  // Handle Send SOL
+  const handleSendSol = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setTxResult(null);
+    setTxError(null);
+
+    if (!connected || !publicKey || !sendTransaction) {
+      setTxError("Wallet is not connected.");
+      return;
+    }
+
+    let recipientPubKey: PublicKey;
+    try {
+      recipientPubKey = new PublicKey(recipient.trim());
+    } catch {
+      setTxError("Invalid recipient Solana address.");
+      return;
+    }
+
+    const parsedAmount = parseFloat(amount);
+    if (isNaN(parsedAmount) || parsedAmount <= 0) {
+      setTxError("Please enter a valid positive SOL amount.");
+      return;
+    }
+
+    try {
+      setSending(true);
+      const lamports = parsedAmount * LAMPORTS_PER_SOL;
+      const transaction = new Transaction().add(
+        SystemProgram.transfer({
+          fromPubkey: publicKey,
+          toPubkey: recipientPubKey,
+          lamports,
+        }),
+      );
+
+      const signature = await sendTransaction(transaction, connection);
+      const latestBlockhash = await connection.getLatestBlockhash();
+      await connection.confirmTransaction(
+        {
+          signature,
+          blockhash: latestBlockhash.blockhash,
+          lastValidBlockHeight: latestBlockhash.lastValidBlockHeight,
+        },
+        "confirmed",
+      );
+
+      setTxResult(`Transaction successful! Tx Signature: ${signature}`);
+      setAmount("");
+      setRecipient("");
+      void fetchBalance();
+    } catch (err: unknown) {
+      const msg =
+        err instanceof Error ? err.message : "Failed to execute transaction.";
+      setTxError(msg);
+    } finally {
+      setSending(false);
+    }
+  };
+
+  const fullAddress = publicKey ? publicKey.toBase58() : "";
+  const shortenedAddress = fullAddress
+    ? `${fullAddress.slice(0, 4)}...${fullAddress.slice(-4)}`
+    : "";
+
+  return (
+    <div className="rounded-2xl border border-[var(--line)] bg-[var(--surface-strong)] p-6 shadow-sm">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--line)] pb-4">
+        <div>
+          <h3 className="text-lg font-bold text-[var(--ink)]">
+            Solana Wallet Demo
+          </h3>
+          <p className="text-xs text-[var(--ink-soft)]">
+            Connect Phantom, view balance, and send Devnet SOL
+          </p>
+        </div>
+        <div className="flex items-center gap-3">
+          <StatusBadge tone={connected ? "green" : "navy"}>
+            {connected ? "Connected" : "Not Connected"}
+          </StatusBadge>
+          <WalletMultiButton />
+        </div>
+      </div>
+
+      {connected && publicKey && (
+        <div className="mt-6 grid gap-6 md:grid-cols-2">
+          {/* Address & Balance Details */}
+          <div className="space-y-4 rounded-xl border border-[var(--line)] bg-[var(--surface)] p-4">
+            <h4 className="text-xs font-black tracking-wider text-[var(--ink-soft)] uppercase">
+              Wallet Information
+            </h4>
+
+            <div>
+              <p className="text-xs text-[var(--ink-soft)] font-semibold">
+                Full Address:
+              </p>
+              <p className="font-mono text-xs font-bold text-[var(--ink)] break-all">
+                {fullAddress}
+              </p>
+            </div>
+
+            <div>
+              <p className="text-xs text-[var(--ink-soft)] font-semibold">
+                Shortened Address:
+              </p>
+              <p className="font-mono text-sm font-bold text-[var(--navy)]">
+                {shortenedAddress}
+              </p>
+            </div>
+
+            <div className="border-t border-[var(--line)] pt-3">
+              <div className="flex items-center justify-between">
+                <p className="text-xs text-[var(--ink-soft)] font-semibold">
+                  SOL Balance (Devnet):
+                </p>
+                <button
+                  type="button"
+                  onClick={() => void fetchBalance()}
+                  disabled={balanceLoading}
+                  className="text-xs text-[var(--crimson)] font-bold hover:underline disabled:opacity-50"
+                >
+                  {balanceLoading ? "Refreshing..." : "Refresh"}
+                </button>
+              </div>
+
+              {balanceLoading ? (
+                <p className="mt-1 text-sm text-[var(--ink-soft)] animate-pulse">
+                  Loading balance...
+                </p>
+              ) : balanceError ? (
+                <p className="mt-1 text-xs font-bold text-[var(--crimson)]">
+                  {balanceError}
+                </p>
+              ) : (
+                <p className="mt-1 text-2xl font-black text-[var(--ink)]">
+                  {balance !== null ? `${balance.toFixed(4)} SOL` : "—"}
+                </p>
+              )}
+            </div>
+          </div>
+
+          {/* Send SOL Form */}
+          <div className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-4">
+            <h4 className="text-xs font-black tracking-wider text-[var(--ink-soft)] uppercase">
+              Send Devnet SOL
+            </h4>
+
+            <form onSubmit={handleSendSol} className="mt-3 space-y-3">
+              <div>
+                <label className="block text-xs font-semibold text-[var(--ink-soft)] mb-1">
+                  Recipient Solana Address
+                </label>
+                <input
+                  type="text"
+                  placeholder="e.g. 8Kd...4Lm or full address"
+                  value={recipient}
+                  onChange={(e) => setRecipient(e.target.value)}
+                  disabled={sending}
+                  required
+                  className="w-full rounded-lg border border-[var(--line)] bg-[var(--canvas)] px-3 py-2 text-xs font-mono text-[var(--ink)] focus:outline-none focus:ring-2 focus:ring-[var(--navy)] disabled:opacity-50"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-[var(--ink-soft)] mb-1">
+                  Amount (SOL)
+                </label>
+                <input
+                  type="number"
+                  step="any"
+                  min="0.000001"
+                  placeholder="e.g. 0.1"
+                  value={amount}
+                  onChange={(e) => setAmount(e.target.value)}
+                  disabled={sending}
+                  required
+                  className="w-full rounded-lg border border-[var(--line)] bg-[var(--canvas)] px-3 py-2 text-xs font-mono text-[var(--ink)] focus:outline-none focus:ring-2 focus:ring-[var(--navy)] disabled:opacity-50"
+                />
+              </div>
+
+              <button
+                type="submit"
+                disabled={sending}
+                className="w-full rounded-lg bg-[var(--navy)] px-4 py-2 text-xs font-bold text-white transition hover:bg-[var(--navy-deep)] disabled:opacity-50"
+              >
+                {sending ? "Sending Transaction..." : "Send SOL"}
+              </button>
+            </form>
+
+            {txResult && (
+              <div className="mt-3 rounded-md bg-[var(--green-soft)] p-3 text-xs font-semibold text-[var(--green)] break-all">
+                {txResult}
+              </div>
+            )}
+
+            {txError && (
+              <div className="mt-3 rounded-md bg-red-50 p-3 text-xs font-semibold text-[var(--crimson)] break-all">
+                {txError}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
 
 export default function HomePage() {
   return (
@@ -140,6 +400,13 @@ export default function HomePage() {
               </div>
             </div>
           </div>
+        </div>
+      </section>
+
+      {/* Solana Wallet Integration Card */}
+      <section className="bg-[var(--canvas)] border-b border-[var(--line)] py-12">
+        <div className="page-shell">
+          <SolanaWalletCard />
         </div>
       </section>
 

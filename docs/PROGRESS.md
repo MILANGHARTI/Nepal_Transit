@@ -1,5 +1,18 @@
 # Progress
 
+## Step-by-step Solana Wallet Integration — 2026-07-22
+
+Status: Phantom wallet connection, Devnet balance fetcher, and SOL transfer UI complete and verified.
+
+- Verified and updated `SolanaWalletProviderWeb` in `components/wallet/wallet-provider.web.tsx` to explicitly instantiate `PhantomWalletAdapter` from `@solana/wallet-adapter-wallets`.
+- Updated `app/page.tsx` with a fully interactive `SolanaWalletCard`:
+  - Added `WalletMultiButton` from `@solana/wallet-adapter-react-ui` with real-time connected/not-connected badge indicators.
+  - Displayed full and shortened (`8Kd...4Lm`) public keys.
+  - Implemented balance fetching via `useConnection()` with loading states, error handling, and refresh actions.
+  - Added a Devnet SOL transfer form with address validation (`new PublicKey(...)`), positive amount checks, and transaction confirmation feedback.
+- Documented architectural recommendations for future payments (`lib/solana/payments.ts`) and wallet authentication (`lib/auth/wallet.ts`).
+- Created plain-language engineering handbook `FORmilangharti.md`.
+
 ## Public GitHub and Vercel release — 2026-07-21
 
 Status: public repository and production website live; automated production delivery configured.

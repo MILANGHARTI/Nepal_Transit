@@ -7,6 +7,7 @@ import {
   WalletProvider,
 } from "@solana/wallet-adapter-react";
 import { WalletModalProvider } from "@solana/wallet-adapter-react-ui";
+import { PhantomWalletAdapter } from "@solana/wallet-adapter-wallets";
 import {
   createContext,
   useCallback,
@@ -159,7 +160,7 @@ function WalletStatusNotice({
 
 export function SolanaWalletProviderWeb({ children }: { children: ReactNode }) {
   const rpc = rpcConfiguration(process.env.NEXT_PUBLIC_SOLANA_RPC_URL);
-  const wallets = useMemo(() => [], []);
+  const wallets = useMemo(() => [new PhantomWalletAdapter()], []);
   const [errorMessage, setErrorMessage] = useState<string | null>(rpc.error);
   const onWalletError = useCallback((error: Error) => {
     setErrorMessage(normalizeSolanaError(error).message);
