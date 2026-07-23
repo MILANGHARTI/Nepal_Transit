@@ -205,4 +205,32 @@ describe("Native Route local demonstration rules", () => {
       ),
     ).toThrow(/does not belong/);
   });
+
+  it("does not turn waypoint-comment likes into route verification", () => {
+    const route = initialNativeRouteDemoState.routes.find(
+      (candidate) => candidate.status === "pending",
+    )!;
+    const point = route.routePoints[1]!;
+    const withComment = addDemoNativeRouteComment(
+      initialNativeRouteDemoState,
+      route.id,
+      "PointCommentAuthor",
+      "Helpful point context",
+      point.id,
+      3_000_000,
+    );
+    const liked = setDemoNativeRouteCommentReaction(
+      withComment,
+      withComment.comments[0]!.id,
+      "IndependentReader",
+      "like",
+    );
+    expect(
+      liked.routes.find((candidate) => candidate.id === route.id),
+    ).toMatchObject({
+      status: "pending",
+      confirmationCount: route.confirmationCount,
+      challengeCount: route.challengeCount,
+    });
+  });
 });

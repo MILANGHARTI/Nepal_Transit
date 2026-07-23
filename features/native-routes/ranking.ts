@@ -112,14 +112,14 @@ export function rankDiscoverableRoutes(
       const exactDestination =
         destination && normalize(route.destination) === destination;
       if (exactOrigin) {
-        score += 5_000;
+        score += 7_000;
         explanation.push("Exact origin match");
       } else if (origin) {
         score += 2_000;
         explanation.push("Origin appears in the ordered route");
       }
       if (exactDestination) {
-        score += 5_000;
+        score += 7_000;
         explanation.push("Exact destination match");
       } else if (destination) {
         score += 2_000;

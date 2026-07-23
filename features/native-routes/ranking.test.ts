@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { nativeRouteToDiscoverable, type DiscoverableRoute } from "./model";
 import { demoNativeRoutes } from "./fixtures";
-import { rankDiscoverableRoutes } from "./ranking";
+import { calculateMgmTrustScore, rankDiscoverableRoutes } from "./ranking";
 
 const verified = nativeRouteToDiscoverable(demoNativeRoutes[0]!);
 const popularPending: DiscoverableRoute = {
@@ -64,6 +64,11 @@ describe("MGM route trust ranking", () => {
       new Date("2026-07-20T00:00:00.000Z"),
     );
     expect(result[0]?.route.id).toBe("supported");
+    expect(
+      calculateMgmTrustScore(challenged, new Date("2026-07-20T00:00:00.000Z")),
+    ).toBeLessThan(
+      calculateMgmTrustScore(supported, new Date("2026-07-20T00:00:00.000Z")),
+    );
   });
 
   it("applies travel-mode filtering and selected sorting", () => {
@@ -78,5 +83,26 @@ describe("MGM route trust ranking", () => {
       new Date("2026-07-20T00:00:00.000Z"),
     );
     expect(result.map((entry) => entry.route.id)).toEqual([popularPending.id]);
+  });
+
+  it("keeps exact endpoint matching ahead of broader corridor matches", () => {
+    const exact = {
+      ...popularPending,
+      id: "exact-pending",
+      origin: "Gaushala",
+      destination: "New Baneshwor",
+      points: verified.points,
+    };
+    const result = rankDiscoverableRoutes(
+      [verified, exact],
+      {
+        origin: "Gaushala",
+        destination: "New Baneshwor",
+        travelMode: "all",
+        sort: "most-trusted",
+      },
+      new Date("2026-07-20T00:00:00.000Z"),
+    );
+    expect(result[0]?.route.id).toBe("exact-pending");
   });
 });

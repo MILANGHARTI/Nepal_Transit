@@ -2,7 +2,7 @@
 
 ## Map-first Native Route guidance — 2026-07-23
 
-Status: Modules 0–10 complete; ranking safeguards are next.
+Status: Modules 0–11 complete; performance and responsive polish are next.
 
 - Created `feature/map-first-native-route-guidance` from the reviewed
   `feature/live-road-routing` state without discarding or including the user's
@@ -95,6 +95,14 @@ Status: Modules 0–10 complete; ranking safeguards are next.
   reputation, and prior votes without relying on the map. Verification remains
   one route-level on-chain choice. Twenty-three focused UI/domain/SDK tests, app
   typecheck, and focused lint pass.
+- Strengthened verification-first search tests and made exact origin plus
+  destination matches the highest ranking signal even when a broader corridor
+  is verified. Verified routes still outrank highly popular pending routes for
+  equivalent matches; recent independent confirmation helps, challenges lower
+  trust, and selected sorting/filtering remains intact. A waypoint-comment like
+  changes discussion usefulness only and cannot change pending status or vote
+  counts. Sixteen focused ranking/demo/Explore tests, app typecheck, and focused
+  lint pass.
 
 ## Step-by-step Solana Wallet Integration — 2026-07-22
 
