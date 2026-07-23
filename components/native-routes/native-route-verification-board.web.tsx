@@ -6,7 +6,6 @@ import { useMemo, useState } from "react";
 
 import { configuredProgramId, normalizeSolanaError } from "@mgm/sdk";
 
-import { RouteMap } from "@/components/maps/route-map";
 import { useNativeRouteDemo } from "@/components/providers/native-route-demo-provider.web";
 import { TransactionLink } from "@/components/solana/transaction-link";
 import { StatusBadge } from "@/components/ui/status-badge";
@@ -21,6 +20,8 @@ import {
   travelModeLabels,
   type NativeRoute,
 } from "@/features/native-routes/model";
+
+import { NativeRouteVerificationPreviewWeb } from "./native-route-verification-preview.web";
 
 function mergeRoutes(indexed: NativeRoute[], demo: NativeRoute[]) {
   const merged = new Map(indexed.map((route) => [route.id, route]));
@@ -237,69 +238,9 @@ export function NativeRouteVerificationBoardWeb({
 
                 <details className="mt-5 rounded-xl border border-[var(--line)] bg-[var(--canvas)] p-4">
                   <summary className="cursor-pointer text-sm font-black text-[var(--navy)]">
-                    View on map
+                    Review complete route context
                   </summary>
-                  <div className="mt-4">
-                    <RouteMap
-                      routes={[
-                        {
-                          id: route.id,
-                          name: `${route.origin.label} to ${route.destination.label}`,
-                          color: "#A76516",
-                          points: route.routePoints,
-                          isCommunityRoute: true,
-                        },
-                      ]}
-                      label={`Proposed route from ${route.origin.label} to ${route.destination.label}`}
-                      className="min-h-[18rem]"
-                    />
-                    <ol className="mt-4 grid gap-2 text-xs">
-                      {route.routePoints.map((point, index) => (
-                        <li key={point.id} className="flex gap-2">
-                          <strong>{index + 1}.</strong>
-                          <span>
-                            {point.label} · {point.behavior}
-                            {point.guidanceNote ? (
-                              <span className="mt-1 block text-[var(--ink-soft)]">
-                                Contributor guidance: {point.guidanceNote}
-                              </span>
-                            ) : null}
-                          </span>
-                        </li>
-                      ))}
-                    </ol>
-                    <p className="mt-3 text-xs text-[var(--ink-soft)]">
-                      Local tip: {route.localTip ?? "None provided"}
-                    </p>
-                    <p className="mt-2 text-xs text-[var(--ink-soft)]">
-                      Travel type: {travelModeLabels[route.travelMode]} ·{" "}
-                      {route.origin.label} to {route.destination.label}
-                    </p>
-                    <div className="mt-3 rounded-lg border border-[var(--line)] bg-white p-3">
-                      <p className="text-xs font-black">Verification history</p>
-                      {route.verifications.length > 0 ? (
-                        <ul className="mt-2 grid gap-1 text-xs text-[var(--ink-soft)]">
-                          {route.verifications.map((verification) => (
-                            <li
-                              key={`${verification.wallet}:${verification.createdAt}`}
-                            >
-                              {shortenWallet(verification.wallet)} ·{" "}
-                              {verification.choice} · weight{" "}
-                              {verification.weight}
-                            </li>
-                          ))}
-                        </ul>
-                      ) : (
-                        <p className="mt-2 text-xs text-[var(--ink-soft)]">
-                          No indexed verification records yet.
-                        </p>
-                      )}
-                    </div>
-                    <p className="mt-2 text-xs text-[var(--ink-soft)]">
-                      Existing route comparison: no exact existing corridor is
-                      asserted in this demonstration.
-                    </p>
-                  </div>
+                  <NativeRouteVerificationPreviewWeb route={route} />
                 </details>
 
                 {ownRoute ? (

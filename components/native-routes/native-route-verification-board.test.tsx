@@ -96,4 +96,31 @@ describe("Native Route verification board", () => {
     );
     expect(mocks.finalize).toHaveBeenCalledWith(eligible.id);
   });
+
+  it("shows readable v1 and v2 payload context before voting", () => {
+    const versionTwo = {
+      ...pending,
+      id: "15200000-0000-4000-8000-000000000099",
+      slug: "version-two-verification-preview",
+      payloadVersion: 2 as const,
+      routePoints: pending.routePoints.map((point, index) => ({
+        ...point,
+        guidanceNote: index === 1 ? "Take the left service road here." : null,
+      })),
+    };
+    render(
+      <NativeRouteVerificationBoardWeb indexedRoutes={[pending, versionTwo]} />,
+    );
+
+    expect(screen.getByText("Version 1")).toBeInTheDocument();
+    expect(screen.getByText("Version 2")).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "Contributor guidance: Take the left service road here.",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getAllByText(/Verification remains route-level/),
+    ).toHaveLength(2);
+  });
 });

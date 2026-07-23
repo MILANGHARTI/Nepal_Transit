@@ -2,7 +2,7 @@
 
 ## Map-first Native Route guidance — 2026-07-23
 
-Status: Modules 0–9 complete; verification-context polish is next.
+Status: Modules 0–10 complete; ranking safeguards are next.
 
 - Created `feature/map-first-native-route-guidance` from the reviewed
   `feature/live-road-routing` state without discarding or including the user's
@@ -87,6 +87,14 @@ Status: Modules 0–9 complete; verification-context polish is next.
   explicit origin, guidance-point, and destination roles plus contributor
   notes. Thirteen focused Explore/map/comment tests, app typecheck, and focused
   lint pass.
+- Added a focused verification preview that recalculates honest road guidance
+  when configured and otherwise shows points without a fake line. Verifiers
+  can read the payload version, proposal status, travel mode, origin,
+  destination, ordered point behavior/guidance, route-wide description, local
+  tip, estimated time/cost, routed distance/duration when available, submitter
+  reputation, and prior votes without relying on the map. Verification remains
+  one route-level on-chain choice. Twenty-three focused UI/domain/SDK tests, app
+  typecheck, and focused lint pass.
 
 ## Step-by-step Solana Wallet Integration — 2026-07-22
 
