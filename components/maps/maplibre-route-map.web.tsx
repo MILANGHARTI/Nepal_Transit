@@ -180,19 +180,30 @@ export function MapLibreRouteMapWeb({
         element.className = `route-map-marker route-map-marker--${
           point.kind ?? "waypoint"
         }`;
-        element.style.backgroundColor = route.color;
+        element.style.backgroundColor =
+          point.kind === "origin"
+            ? "#176B4D"
+            : point.kind === "destination"
+              ? "#B4233B"
+              : route.color;
         const glyphText =
           point.kind === "origin"
-            ? "A"
+            ? "O"
             : point.kind === "destination"
-              ? "B"
+              ? "D"
               : point.kind === "public-stop"
                 ? `S${pointIndex + 1}`
                 : String(pointIndex + 1);
+        const pointKindLabel =
+          point.kind === "origin"
+            ? "Origin"
+            : point.kind === "destination"
+              ? "Destination"
+              : `Point ${pointIndex + 1}`;
         element.textContent = glyphText;
         element.setAttribute(
           "aria-label",
-          `${glyphText}. ${point.label} on ${route.name}${
+          `${pointKindLabel}: ${point.label} on ${route.name}${
             point.behavior === "pass-through" ? " · pass-through" : ""
           }`,
         );
@@ -209,7 +220,7 @@ export function MapLibreRouteMapWeb({
           .setLngLat(point.coordinates)
           .setPopup(
             new maplibregl.Popup({ offset: 16 }).setText(
-              `${glyphText}. ${point.label}${route.isCommunityRoute ? " · Community route" : ""}`,
+              `${pointKindLabel}: ${point.label}${route.isCommunityRoute ? " · Community route" : ""}`,
             ),
           )
           .addTo(map);

@@ -130,6 +130,84 @@ describe("Native Route builder", () => {
     expect(screen.getByRole("alert")).toHaveTextContent("Choose a travel mode");
   });
 
+  it("selects, labels, confirms, and cancels endpoints on the shared map", async () => {
+    const user = userEvent.setup();
+    render(
+      <NativeRouteBuilderWeb
+        locationOptions={locations}
+        initialOrigin=""
+        initialDestination=""
+      />,
+    );
+
+    await user.click(
+      screen.getByRole("button", { name: "Pick origin on map" }),
+    );
+    expect(screen.getByRole("status")).toHaveTextContent("Setting origin");
+    await user.click(screen.getByRole("button", { name: "Add waypoint A" }));
+    await user.type(screen.getByLabelText("Origin"), "Patan local gate");
+    await user.click(screen.getByRole("button", { name: "Confirm origin" }));
+    expect(
+      screen.getByText(/Patan local gate · 27.690000/),
+    ).toBeInTheDocument();
+
+    await user.click(
+      screen.getByRole("button", { name: "Pick destination on map" }),
+    );
+    await user.click(screen.getByRole("button", { name: "Add waypoint B" }));
+    await user.type(screen.getByLabelText("Destination"), "Community college");
+    await user.click(
+      screen.getByRole("button", { name: "Cancel map selection" }),
+    );
+    expect(screen.getByText("Not selected")).toBeInTheDocument();
+
+    await user.click(
+      screen.getByRole("button", { name: "Pick destination on map" }),
+    );
+    await user.click(screen.getByRole("button", { name: "Add waypoint B" }));
+    await user.type(screen.getByLabelText("Destination"), "Community college");
+    await user.click(
+      screen.getByRole("button", { name: "Confirm destination" }),
+    );
+    await user.click(screen.getByRole("button", { name: "Continue" }));
+    expect(
+      screen.getByRole("group", { name: "How is this route travelled?" }),
+    ).toBeInTheDocument();
+  });
+
+  it("rejects identical endpoint coordinates", async () => {
+    const user = userEvent.setup();
+    render(
+      <NativeRouteBuilderWeb
+        locationOptions={locations}
+        initialOrigin=""
+        initialDestination=""
+      />,
+    );
+
+    for (const [kind, label] of [
+      ["origin", "Start"],
+      ["destination", "Finish"],
+    ] as const) {
+      await user.click(
+        screen.getByRole("button", {
+          name: `Pick ${kind} on map`,
+        }),
+      );
+      await user.click(screen.getByRole("button", { name: "Add waypoint A" }));
+      await user.type(
+        screen.getByLabelText(label === "Start" ? "Origin" : "Destination"),
+        label,
+      );
+      await user.click(screen.getByRole("button", { name: `Confirm ${kind}` }));
+    }
+
+    await user.click(screen.getByRole("button", { name: "Continue" }));
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "cannot be the same map point",
+    );
+  });
+
   it("adds, reorders, removes, and undoes contributor waypoints", async () => {
     const user = userEvent.setup();
     render(

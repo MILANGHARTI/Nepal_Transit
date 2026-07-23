@@ -20,6 +20,7 @@ type LocationSelectorProps = {
   value: SelectedLocation;
   options: LocationOption[];
   placeholder: string;
+  preserveCoordinatesOnLabelEdit?: boolean;
   onChange(value: SelectedLocation): void;
 };
 
@@ -35,6 +36,7 @@ export function LocationSelectorWeb({
   value,
   options,
   placeholder,
+  preserveCoordinatesOnLabelEdit = false,
   onChange,
 }: LocationSelectorProps) {
   const listId = useId();
@@ -83,7 +85,9 @@ export function LocationSelectorWeb({
               : {
                   label: labelValue,
                   placeId: null,
-                  coordinates: null,
+                  coordinates: preserveCoordinatesOnLabelEdit
+                    ? value.coordinates
+                    : null,
                 },
           );
         }}
@@ -95,14 +99,14 @@ export function LocationSelectorWeb({
         ))}
       </datalist>
       <p className="mt-2 text-xs leading-5 text-[var(--ink-soft)]">
-        Free MGM route-name search is active. Choose a listed location for map
-        coordinates, or add precise points in the Native Route builder.
+        Search remains available for known MGM locations. You can also edit the
+        label after picking a point on the shared map.
       </p>
 
       {value.label && !value.coordinates ? (
         <p className="mt-2 text-xs font-bold text-[var(--amber)]">
-          Select a suggested place or add its exact point on the map before
-          publication.
+          Pick this location on the map or choose a suggested place to add its
+          coordinates.
         </p>
       ) : null}
     </div>

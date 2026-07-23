@@ -2,7 +2,7 @@
 
 ## Map-first Native Route guidance — 2026-07-23
 
-Status: Modules 0 and 1 complete; map-first selection is next.
+Status: Modules 0–2 complete; dynamic routing is next.
 
 - Created `feature/map-first-native-route-guidance` from the reviewed
   `feature/live-road-routing` state without discarding or including the user's
@@ -24,6 +24,13 @@ Status: Modules 0 and 1 complete; map-first selection is next.
   details step, and ordered waypoint editor now have focused modules under
   `components/native-routes/builder`. The targeted builder tests, app
   typecheck, and focused lint run pass.
+- Made Step 1 map-first with one shared MapLibre selector and explicit
+  origin/destination modes, confirm/cancel controls, draggable endpoint
+  markers, editable labels, clear actions, and an accessible text summary.
+  Search remains available and manual coordinates are now an advanced
+  fallback. Origin and destination use distinct O/D labels and green/crimson
+  marker colors, and identical endpoint coordinates are rejected before Step
+  2. Twelve targeted builder/map tests, app typecheck, and focused lint pass.
 
 ## Step-by-step Solana Wallet Integration — 2026-07-22
 

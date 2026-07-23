@@ -282,8 +282,15 @@ export function NativeRouteBuilderWeb({
       }
       if (!origin.coordinates || !destination.coordinates) {
         setError(
-          "Select a suggested place or enter valid coordinates for both endpoints.",
+          "Pick both endpoints on the map, select suggested places, or use valid advanced coordinates.",
         );
+        return;
+      }
+      if (
+        origin.coordinates[0] === destination.coordinates[0] &&
+        origin.coordinates[1] === destination.coordinates[1]
+      ) {
+        setError("Origin and destination cannot be the same map point.");
         return;
       }
     }

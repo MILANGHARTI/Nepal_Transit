@@ -24,7 +24,7 @@ export function RouteMapWeb(props: RouteMapProps) {
 
   return (
     <div>
-      {!hasDrawableRoadPath ? (
+      {props.showRoadGuidanceStatus !== false && !hasDrawableRoadPath ? (
         <MapErrorState
           compact
           title="Road guidance unavailable"
