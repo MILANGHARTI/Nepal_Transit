@@ -2,7 +2,7 @@
 
 ## Map-first Native Route guidance — 2026-07-23
 
-Status: Modules 0–8 complete; Explore/detail integration is next.
+Status: Modules 0–9 complete; verification-context polish is next.
 
 - Created `feature/map-first-native-route-guidance` from the reviewed
   `feature/live-road-routing` state without discarding or including the user's
@@ -79,6 +79,14 @@ Status: Modules 0–8 complete; Explore/detail integration is next.
   route-wide; delete/report/like/dislike/change/remove behavior is unchanged,
   and signature tests prove target tampering fails. Fourteen focused
   comment/demo/migration/signature tests and app typecheck pass.
+- Confirmed tab-local publication flows directly into Explore as a pending
+  community suggestion with zero initial confirmations/challenges. Cards retain
+  trust, discussion, freshness, duration, cost, mode, demo, and verification
+  labels; card/map selection now fits bounds to the selected route rather than
+  every overlay. Native Route details present an ordered local guide with
+  explicit origin, guidance-point, and destination roles plus contributor
+  notes. Thirteen focused Explore/map/comment tests, app typecheck, and focused
+  lint pass.
 
 ## Step-by-step Solana Wallet Integration — 2026-07-22
 

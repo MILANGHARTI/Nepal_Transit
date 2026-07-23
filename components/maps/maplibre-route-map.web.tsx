@@ -170,11 +170,12 @@ export function MapLibreRouteMapWeb({
     const markers: maplibregl.Marker[] = [];
 
     for (const route of routes) {
-      if (route.pathSource !== "google") {
+      const includeInBounds = !selectedRouteId || route.id === selectedRouteId;
+      if (includeInBounds && route.pathSource !== "google") {
         route.path?.forEach((coordinate) => bounds.extend(coordinate));
       }
       route.points.forEach((point, pointIndex) => {
-        bounds.extend(point.coordinates);
+        if (includeInBounds) bounds.extend(point.coordinates);
         const element = document.createElement("button");
         element.type = "button";
         element.className = `route-map-marker route-map-marker--${

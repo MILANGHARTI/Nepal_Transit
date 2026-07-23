@@ -202,6 +202,66 @@ describe("Explore route interactions", () => {
     expect(screen.getByText("Boudha")).toBeInTheDocument();
   });
 
+  it("shows a newly published local route as an unverified suggestion", () => {
+    providerMock.routes = [
+      {
+        ...demoNativeRoutes[1]!,
+        id: "15200000-0000-4000-8000-000000000099",
+        slug: "new-local-guided-route",
+        payloadVersion: 2,
+        origin: {
+          label: "Local gate",
+          placeId: null,
+          coordinates: [85.31, 27.68],
+        },
+        destination: {
+          label: "Community college",
+          placeId: null,
+          coordinates: [85.34, 27.7],
+        },
+        routePoints: [
+          {
+            id: "local-origin",
+            label: "Local gate",
+            coordinates: [85.31, 27.68],
+            behavior: "stop",
+            guidanceNote: "Enter from the south lane.",
+          },
+          {
+            id: "local-destination",
+            label: "Community college",
+            coordinates: [85.34, 27.7],
+            behavior: "stop",
+            guidanceNote: "The entrance is on the bridge-side road.",
+          },
+        ],
+        status: "pending",
+        confirmationCount: 0,
+        challengeCount: 0,
+        trustScore: 18,
+        isDemo: true,
+      },
+    ];
+    render(
+      <ExploreRoutesWeb
+        routes={[]}
+        initialOrigin=""
+        initialDestination=""
+        dataSource="test"
+        notices={[]}
+        useLocalNativeState
+      />,
+    );
+
+    expect(screen.getByText("Local gate")).toBeInTheDocument();
+    expect(screen.getByText("Community suggestion")).toBeInTheDocument();
+    expect(screen.getByText("0 · 0 challenged")).toBeInTheDocument();
+    expect(screen.getByLabelText("Mock route map")).toHaveAttribute(
+      "data-selected",
+      "native:15200000-0000-4000-8000-000000000099",
+    );
+  });
+
   it("does not recommend rejected local Native Routes", () => {
     providerMock.routes = [{ ...demoNativeRoutes[0]!, status: "rejected" }];
     render(

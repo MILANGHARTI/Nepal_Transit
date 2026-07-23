@@ -232,12 +232,12 @@ export function NativeRouteDetailWeb({
           </div>
         </div>
         <aside className="rounded-2xl border border-[var(--line)] bg-[var(--surface-strong)] p-6 sm:p-7">
-          <h2 className="text-xl font-black">Ordered waypoints</h2>
+          <h2 className="text-xl font-black">Ordered local guide</h2>
           <p className="mt-2 text-sm text-[var(--ink-soft)]">
             {route.routePoints.length} community-selected points
           </p>
           <ol className="mt-6 grid gap-4">
-            {route.routePoints.map((point, index) => (
+            {route.routePoints.map((point, index, points) => (
               <li key={point.id} className="flex gap-3">
                 <span
                   className="grid size-7 shrink-0 place-items-center rounded-full text-xs font-black text-white"
@@ -246,6 +246,13 @@ export function NativeRouteDetailWeb({
                   {index + 1}
                 </span>
                 <div>
+                  <p className="text-[0.65rem] font-black tracking-[0.08em] text-[var(--crimson-dark)] uppercase">
+                    {index === 0
+                      ? "Origin"
+                      : index === points.length - 1
+                        ? "Destination"
+                        : `Guidance point ${index + 1}`}
+                  </p>
                   <p className="text-sm font-black">{point.label}</p>
                   <p className="mt-1 text-xs text-[var(--ink-soft)]">
                     {point.behavior === "pass-through"
