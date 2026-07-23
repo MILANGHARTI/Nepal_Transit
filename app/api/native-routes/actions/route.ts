@@ -12,6 +12,7 @@ export const runtime = "nodejs";
 
 const commentPayloadSchema = z.object({
   routeId: z.string().uuid(),
+  targetPointId: z.string().trim().min(1).max(80).nullable().default(null),
   body: nativeRouteCommentBodySchema,
 });
 const commentIdPayloadSchema = z.object({ commentId: z.string().uuid() });
@@ -20,7 +21,7 @@ const reactionPayloadSchema = commentIdPayloadSchema.extend({
 });
 
 const commentRowSelection =
-  "id,route_id,author_wallet,body,like_count,dislike_count,created_at,deleted_at,report_count,is_demo";
+  "id,route_id,target_point_key,author_wallet,body,like_count,dislike_count,created_at,deleted_at,report_count,is_demo";
 const reactionLookupSchema = z.object({
   routeId: z.string().uuid(),
   wallet: z.string().regex(/^[1-9A-HJ-NP-Za-km-z]{32,44}$/),
@@ -33,6 +34,7 @@ function publicComment(
   return {
     id: row.id,
     routeId: row.route_id,
+    targetPointId: row.target_point_key,
     authorWallet: row.author_wallet,
     body: row.body,
     likeCount: row.like_count,
@@ -133,6 +135,7 @@ export async function POST(request: Request) {
         .from("native_route_comments")
         .insert({
           route_id: payload.routeId,
+          target_point_key: payload.targetPointId,
           author_wallet: envelope.wallet,
           body: payload.body,
           request_nonce: envelope.nonce,

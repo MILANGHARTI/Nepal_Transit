@@ -131,10 +131,18 @@ export function addDemoNativeRouteComment(
   routeId: string,
   wallet: string,
   body: string,
+  targetPointId: string | null = null,
   now = Date.now(),
 ): NativeRouteDemoState {
-  if (!state.routes.some((route) => route.id === routeId)) {
+  const route = state.routes.find((candidate) => candidate.id === routeId);
+  if (!route) {
     throw new Error("The Native Route was not found.");
+  }
+  if (
+    targetPointId !== null &&
+    !route.routePoints.some((point) => point.id === targetPointId)
+  ) {
+    throw new Error("The selected waypoint does not belong to this route.");
   }
   const normalized = nativeRouteCommentBodySchema.parse(body);
   const previous = state.lastCommentAt[wallet];
@@ -144,6 +152,7 @@ export function addDemoNativeRouteComment(
   const comment: NativeRouteComment = {
     id: crypto.randomUUID(),
     routeId,
+    targetPointId,
     authorWallet: wallet,
     body: normalized,
     likeCount: 0,

@@ -20,6 +20,7 @@ function signedEnvelope() {
     action: "comment" as const,
     payload: {
       routeId: "15200000-0000-4000-8000-000000000001",
+      targetPointId: null,
       body: "Useful context",
     },
   };
@@ -46,6 +47,15 @@ describe("wallet-signed off-chain actions", () => {
       verifyNativeRouteSignedEnvelope({
         ...envelope,
         payload: { ...envelope.payload, body: "Tampered" },
+      }),
+    ).toThrow(/signature is invalid/);
+    expect(() =>
+      verifyNativeRouteSignedEnvelope({
+        ...envelope,
+        payload: {
+          ...envelope.payload,
+          targetPointId: "different-waypoint",
+        },
       }),
     ).toThrow(/signature is invalid/);
     expect(() =>

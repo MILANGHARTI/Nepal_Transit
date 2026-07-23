@@ -264,6 +264,7 @@ values
 insert into public.native_route_comments (
   id,
   route_id,
+  target_point_key,
   author_wallet,
   body,
   like_count,
@@ -279,6 +280,7 @@ values
   (
     '25200000-0000-4000-8000-000000000001',
     '15200000-0000-4000-8000-000000000001',
+    'baneshwor-waypoint',
     '5Xk7Wp3Nc9Vt2Lm8Qa4Hs6Df1YzRbEeUgJwPqK4M',
     'The New Baneshwor transfer point is easy to miss after dark.',
     5,
@@ -293,6 +295,7 @@ values
   (
     '25200000-0000-4000-8000-000000000002',
     '15200000-0000-4000-8000-000000000001',
+    null,
     '7Lm4Rt8Yq2Vk5Cs9Pe1Wu6Ah3DfNzXbJmGkQwS5E',
     'Morning travel was close to the listed time in this demo.',
     2,
@@ -307,6 +310,7 @@ values
   (
     '25200000-0000-4000-8000-000000000003',
     '15200000-0000-4000-8000-000000000002',
+    'balkhu-waypoint',
     '4Ts8Kp2Vn6Lm3Yq9Dw5Rg1Xa7HcFzUbJeNwQmP4S',
     'The Balkhu shoulder needs extra caution.',
     18,

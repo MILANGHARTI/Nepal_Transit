@@ -34,7 +34,12 @@ interface NativeRouteDemoContextValue extends NativeRouteDemoState {
     choice: "confirm" | "challenge",
   ): DemoActionResult;
   finalize(routeId: string): DemoActionResult;
-  comment(routeId: string, wallet: string, body: string): DemoActionResult;
+  comment(
+    routeId: string,
+    wallet: string,
+    body: string,
+    targetPointId: string | null,
+  ): DemoActionResult;
   deleteComment(commentId: string, wallet: string): DemoActionResult;
   reportComment(commentId: string, wallet: string): DemoActionResult;
   react(
@@ -92,9 +97,20 @@ export function NativeRouteDemoProviderWeb({
     [apply],
   );
   const comment = useCallback(
-    (routeId: string, wallet: string, body: string) =>
+    (
+      routeId: string,
+      wallet: string,
+      body: string,
+      targetPointId: string | null,
+    ) =>
       apply((current) =>
-        addDemoNativeRouteComment(current, routeId, wallet, body),
+        addDemoNativeRouteComment(
+          current,
+          routeId,
+          wallet,
+          body,
+          targetPointId,
+        ),
       ),
     [apply],
   );

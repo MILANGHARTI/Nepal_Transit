@@ -363,6 +363,7 @@ export function NativeRouteDetailWeb({
       <section className="page-shell pb-16">
         <NativeRouteCommentsWeb
           routeId={route.id}
+          routePoints={route.routePoints}
           initialComments={initialComments}
           demoMode={demoMode}
         />

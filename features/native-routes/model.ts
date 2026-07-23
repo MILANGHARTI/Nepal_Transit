@@ -56,6 +56,7 @@ export interface NativeRoute extends NativeRouteRecord {
 export interface NativeRouteComment {
   id: string;
   routeId: string;
+  targetPointId: string | null;
   authorWallet: string;
   body: string;
   likeCount: number;

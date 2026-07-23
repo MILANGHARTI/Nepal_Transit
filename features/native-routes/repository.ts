@@ -78,6 +78,7 @@ const verificationRowSchema = z.object({
 const commentRowSchema = z.object({
   id: z.string().uuid(),
   route_id: z.string().uuid(),
+  target_point_key: z.string().nullable(),
   author_wallet: z.string(),
   body: z.string(),
   like_count: z.number(),
@@ -277,7 +278,7 @@ export const getNativeRouteComments = cache(
       const response = await supabase
         .from("native_route_comments")
         .select(
-          "id,route_id,author_wallet,body,like_count,dislike_count,report_count,is_demo,created_at,updated_at,deleted_at",
+          "id,route_id,target_point_key,author_wallet,body,like_count,dislike_count,report_count,is_demo,created_at,updated_at,deleted_at",
         )
         .eq("route_id", routeId)
         .order("created_at", { ascending: false });
@@ -288,6 +289,7 @@ export const getNativeRouteComments = cache(
         .map((row): NativeRouteComment => ({
           id: row.id,
           routeId: row.route_id,
+          targetPointId: row.target_point_key,
           authorWallet: row.author_wallet,
           body: row.body,
           likeCount: row.like_count,

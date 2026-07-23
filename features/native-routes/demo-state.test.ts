@@ -63,6 +63,7 @@ describe("Native Route local demonstration rules", () => {
       route.id,
       "CommentWallet",
       "Useful local context",
+      null,
       Date.parse("2026-07-20T00:00:00.000Z"),
     );
     const comment = withComment.comments[0]!;
@@ -153,6 +154,7 @@ describe("Native Route local demonstration rules", () => {
       route.id,
       "CommentWallet",
       "First useful note",
+      null,
       1_000_000,
     );
     expect(() =>
@@ -161,6 +163,7 @@ describe("Native Route local demonstration rules", () => {
         route.id,
         "CommentWallet",
         "Too soon",
+        null,
         1_005_000,
       ),
     ).toThrow(/Wait a few seconds/);
@@ -174,5 +177,32 @@ describe("Native Route local demonstration rules", () => {
     expect(() =>
       reportDemoNativeRouteComment(reported, comment.id, "ReporterWallet"),
     ).toThrow(/already reported/);
+  });
+
+  it("allows route or point comments and rejects cross-route point targets", () => {
+    const route = initialNativeRouteDemoState.routes[0]!;
+    const point = route.routePoints[1]!;
+    const targeted = addDemoNativeRouteComment(
+      initialNativeRouteDemoState,
+      route.id,
+      "PointCommentWallet",
+      "This turn is easy to miss.",
+      point.id,
+      2_000_000,
+    );
+    expect(targeted.comments[0]).toMatchObject({
+      routeId: route.id,
+      targetPointId: point.id,
+    });
+    expect(() =>
+      addDemoNativeRouteComment(
+        initialNativeRouteDemoState,
+        route.id,
+        "PointCommentWallet",
+        "Wrong route point",
+        initialNativeRouteDemoState.routes[1]!.routePoints[0]!.id,
+        2_000_000,
+      ),
+    ).toThrow(/does not belong/);
   });
 });

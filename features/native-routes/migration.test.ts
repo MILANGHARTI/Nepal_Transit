@@ -40,6 +40,15 @@ const guidanceMigration = readFileSync(
   ),
   "utf8",
 );
+const waypointCommentsMigration = readFileSync(
+  fileURLToPath(
+    new URL(
+      "../../supabase/migrations/0009_native_route_waypoint_comments.sql",
+      import.meta.url,
+    ),
+  ),
+  "utf8",
+);
 const indexer = readFileSync(
   fileURLToPath(new URL("../../scripts/sync-devnet-index.ts", import.meta.url)),
   "utf8",
@@ -111,6 +120,16 @@ describe("Native Route persistence contract", () => {
     expect(seed).toContain("guidance_note");
     expect(publisher).toContain("point_key: point.id");
     expect(publisher).toContain("guidance_note: point.guidanceNote");
+    expect(waypointCommentsMigration).toContain(
+      "foreign key (route_id, target_point_key)",
+    );
+    expect(waypointCommentsMigration).toContain(
+      "references public.native_route_waypoints (route_id, point_key)",
+    );
+    expect(waypointCommentsMigration).toContain(
+      "grant select (target_point_key)",
+    );
+    expect(seed).toContain("'baneshwor-waypoint'");
   });
 
   it("uses fixed demo IDs and conflict-safe chain indexing", () => {

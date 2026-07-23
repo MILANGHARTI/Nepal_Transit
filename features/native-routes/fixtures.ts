@@ -163,6 +163,7 @@ export const demoNativeRouteComments: NativeRouteComment[] = [
   {
     id: "25200000-0000-4000-8000-000000000001",
     routeId: "15200000-0000-4000-8000-000000000001",
+    targetPointId: "baneshwor-waypoint",
     authorWallet: "5Xk7Wp3Nc9Vt2Lm8Qa4Hs6Df1YzRbEeUgJwPqK4M",
     body: "The New Baneshwor transfer point is easy to miss after dark.",
     likeCount: 5,
@@ -176,6 +177,7 @@ export const demoNativeRouteComments: NativeRouteComment[] = [
   {
     id: "25200000-0000-4000-8000-000000000002",
     routeId: "15200000-0000-4000-8000-000000000001",
+    targetPointId: null,
     authorWallet: "7Lm4Rt8Yq2Vk5Cs9Pe1Wu6Ah3DfNzXbJmGkQwS5E",
     body: "Morning travel was close to the listed time in this demo.",
     likeCount: 2,
@@ -189,6 +191,7 @@ export const demoNativeRouteComments: NativeRouteComment[] = [
   {
     id: "25200000-0000-4000-8000-000000000003",
     routeId: "15200000-0000-4000-8000-000000000002",
+    targetPointId: "balkhu-waypoint",
     authorWallet: "4Ts8Kp2Vn6Lm3Yq9Dw5Rg1Xa7HcFzUbJeNwQmP4S",
     body: "The Balkhu shoulder needs extra caution.",
     likeCount: 18,

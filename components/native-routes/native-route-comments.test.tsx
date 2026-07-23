@@ -6,6 +6,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { NativeRouteComment } from "@/features/native-routes/model";
+import type { NativeRoutePoint } from "@/features/native-routes/schema";
 
 import { NativeRouteCommentsWeb } from "./native-route-comments.web";
 
@@ -40,6 +41,7 @@ vi.mock("@/components/providers/native-route-demo-provider.web", () => ({
 const comment: NativeRouteComment = {
   id: "25200000-0000-4000-8000-000000000001",
   routeId: "15200000-0000-4000-8000-000000000001",
+  targetPointId: null,
   authorWallet: "5Xk7Wp3Nc9Vt2Lm8Qa4Hs6Df1YzRbEeUgJwPqK4M",
   body: "Useful route context",
   likeCount: 1,
@@ -50,6 +52,29 @@ const comment: NativeRouteComment = {
   reportCount: 0,
   isDemo: false,
 };
+const routePoints: NativeRoutePoint[] = [
+  {
+    id: "origin",
+    label: "Origin",
+    coordinates: [85.31, 27.68],
+    behavior: "stop",
+    guidanceNote: null,
+  },
+  {
+    id: "service-road",
+    label: "Service road",
+    coordinates: [85.32, 27.69],
+    behavior: "pass-through",
+    guidanceNote: "Turn left here.",
+  },
+  {
+    id: "destination",
+    label: "Destination",
+    coordinates: [85.34, 27.7],
+    behavior: "stop",
+    guidanceNote: null,
+  },
+];
 
 describe("Native Route hosted comments", () => {
   beforeEach(() => {
@@ -69,6 +94,7 @@ describe("Native Route hosted comments", () => {
     render(
       <NativeRouteCommentsWeb
         routeId={comment.routeId}
+        routePoints={routePoints}
         initialComments={[comment]}
         demoMode={false}
       />,
@@ -87,7 +113,11 @@ describe("Native Route hosted comments", () => {
     expect(mocks.gateway).toHaveBeenCalledWith(
       expect.objectContaining({
         action: "comment",
-        payload: { routeId: comment.routeId, body: "A new route note" },
+        payload: {
+          routeId: comment.routeId,
+          targetPointId: null,
+          body: "A new route note",
+        },
       }),
     );
     expect(await screen.findByText("A new route note")).toBeInTheDocument();
@@ -104,6 +134,7 @@ describe("Native Route hosted comments", () => {
     render(
       <NativeRouteCommentsWeb
         routeId={comment.routeId}
+        routePoints={routePoints}
         initialComments={[comment]}
         demoMode={false}
       />,
@@ -129,6 +160,7 @@ describe("Native Route hosted comments", () => {
     const view = render(
       <NativeRouteCommentsWeb
         routeId={comment.routeId}
+        routePoints={routePoints}
         initialComments={[comment]}
         demoMode={false}
       />,
@@ -145,6 +177,7 @@ describe("Native Route hosted comments", () => {
     render(
       <NativeRouteCommentsWeb
         routeId={comment.routeId}
+        routePoints={routePoints}
         initialComments={[comment]}
         demoMode={false}
       />,
@@ -153,5 +186,53 @@ describe("Native Route hosted comments", () => {
     expect(mocks.gateway).toHaveBeenCalledWith(
       expect.objectContaining({ action: "report-comment" }),
     );
+  });
+
+  it("signs and filters a waypoint-targeted comment", async () => {
+    const user = userEvent.setup();
+    const targeted = {
+      ...comment,
+      id: "25200000-0000-4000-8000-000000000004",
+      targetPointId: "service-road",
+      body: "This turn is easy to miss.",
+    };
+    mocks.gateway.mockResolvedValueOnce(targeted);
+    render(
+      <NativeRouteCommentsWeb
+        routeId={comment.routeId}
+        routePoints={routePoints}
+        initialComments={[comment]}
+        demoMode={false}
+      />,
+    );
+
+    await user.selectOptions(
+      screen.getByLabelText("Comment on"),
+      "service-road",
+    );
+    expect(
+      screen.getByText("Signed target: Point 2: Service road"),
+    ).toBeVisible();
+    await user.type(
+      screen.getByLabelText("Add a comment"),
+      "This turn is easy to miss.",
+    );
+    await user.click(screen.getByRole("button", { name: "Post comment" }));
+    expect(mocks.gateway).toHaveBeenCalledWith(
+      expect.objectContaining({
+        action: "comment",
+        payload: {
+          routeId: comment.routeId,
+          targetPointId: "service-road",
+          body: "This turn is easy to miss.",
+        },
+      }),
+    );
+    await user.selectOptions(
+      screen.getByLabelText("Filter comments"),
+      "service-road",
+    );
+    expect(screen.getByText("This turn is easy to miss.")).toBeInTheDocument();
+    expect(screen.queryByText("Useful route context")).not.toBeInTheDocument();
   });
 });

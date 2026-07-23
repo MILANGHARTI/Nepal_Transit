@@ -12,6 +12,7 @@ import {
 import type { NativeRouteComment } from "@/features/native-routes/model";
 import {
   nativeRouteCommentBodySchema,
+  type NativeRoutePoint,
   type NativeRouteReaction,
 } from "@/features/native-routes/schema";
 
@@ -24,10 +25,12 @@ function scoreLabel(score: number) {
 
 export function NativeRouteCommentsWeb({
   routeId,
+  routePoints,
   initialComments,
   demoMode,
 }: {
   routeId: string;
+  routePoints: NativeRoutePoint[];
   initialComments: NativeRouteComment[];
   demoMode: boolean;
 }) {
@@ -40,6 +43,8 @@ export function NativeRouteCommentsWeb({
     ? demo.comments.filter((comment) => comment.routeId === routeId)
     : hostedComments;
   const [commentBody, setCommentBody] = useState("");
+  const [targetPointId, setTargetPointId] = useState("");
+  const [commentFilter, setCommentFilter] = useState("all");
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [optimistic, setOptimistic] = useState<NativeRouteComment[] | null>(
@@ -53,6 +58,22 @@ export function NativeRouteCommentsWeb({
       ),
     [comments],
   );
+  const visibleComments = useMemo(
+    () =>
+      sorted.filter((comment) => {
+        if (commentFilter === "all") return true;
+        if (commentFilter === "route") return comment.targetPointId === null;
+        return comment.targetPointId === commentFilter;
+      }),
+    [commentFilter, sorted],
+  );
+  const pointLabel = (pointId: string | null) => {
+    if (!pointId) return "Entire route";
+    const index = routePoints.findIndex((point) => point.id === pointId);
+    return index >= 0
+      ? `Point ${index + 1}: ${routePoints[index]!.label}`
+      : "Unavailable route point";
+  };
 
   useEffect(() => {
     if (demoMode || !walletAddress) return;
@@ -93,7 +114,12 @@ export function NativeRouteCommentsWeb({
     setError(null);
     try {
       if (demoMode) {
-        const result = demo.comment(routeId, author, parsed.data);
+        const result = demo.comment(
+          routeId,
+          author,
+          parsed.data,
+          targetPointId || null,
+        );
         if (!result.ok) {
           setError(result.message);
           return;
@@ -102,7 +128,11 @@ export function NativeRouteCommentsWeb({
         const comment = await sendSignedNativeRouteAction<NativeRouteComment>({
           wallet,
           action: "comment",
-          payload: { routeId, body: parsed.data },
+          payload: {
+            routeId,
+            targetPointId: targetPointId || null,
+            body: parsed.data,
+          },
         });
         setHostedComments((current) => [comment, ...current]);
       }
@@ -257,6 +287,21 @@ export function NativeRouteCommentsWeb({
 
       <div className="mt-6 rounded-2xl border border-[var(--line)] bg-[var(--surface-strong)] p-5">
         <label className="text-sm font-black">
+          Comment on
+          <select
+            value={targetPointId}
+            onChange={(event) => setTargetPointId(event.target.value)}
+            className="mt-2 min-h-11 w-full rounded-lg border border-[var(--line)] bg-white px-3 text-sm"
+          >
+            <option value="">Entire route</option>
+            {routePoints.map((point, index) => (
+              <option key={point.id} value={point.id}>
+                Point {index + 1}: {point.label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="text-sm font-black">
           Add a comment
           <textarea
             value={commentBody}
@@ -268,10 +313,15 @@ export function NativeRouteCommentsWeb({
           />
         </label>
         <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-          <p className="text-xs text-[var(--ink-soft)]">
-            {commentBody.length}/300 · wallet connection required · short
-            cooldown
-          </p>
+          <div className="text-xs text-[var(--ink-soft)]">
+            <p>
+              {commentBody.length}/300 · wallet connection required · short
+              cooldown
+            </p>
+            <p className="mt-1 font-black text-[var(--ink)]">
+              Signed target: {pointLabel(targetPointId || null)}
+            </p>
+          </div>
           <button
             type="button"
             disabled={busy !== null}
@@ -292,13 +342,30 @@ export function NativeRouteCommentsWeb({
         </p>
       ) : null}
 
+      <label className="mt-6 block text-sm font-black">
+        Filter comments
+        <select
+          value={commentFilter}
+          onChange={(event) => setCommentFilter(event.target.value)}
+          className="mt-2 min-h-11 w-full rounded-lg border border-[var(--line)] bg-white px-3 sm:max-w-sm"
+        >
+          <option value="all">All comments</option>
+          <option value="route">Entire route</option>
+          {routePoints.map((point, index) => (
+            <option key={point.id} value={point.id}>
+              Point {index + 1}: {point.label}
+            </option>
+          ))}
+        </select>
+      </label>
+
       <div className="mt-6 grid gap-4">
-        {sorted.length === 0 ? (
+        {visibleComments.length === 0 ? (
           <p className="rounded-2xl border border-dashed border-[var(--line)] p-6 text-sm text-[var(--ink-soft)]">
             No comments yet.
           </p>
         ) : (
-          sorted.map((comment) => {
+          visibleComments.map((comment) => {
             const score = comment.likeCount - comment.dislikeCount;
             const currentReaction = walletAddress
               ? demoMode
@@ -321,6 +388,9 @@ export function NativeRouteCommentsWeb({
                     }).format(new Date(comment.createdAt))}
                   </time>
                 </div>
+                <p className="mt-3 inline-flex rounded-full bg-[var(--canvas)] px-3 py-1 text-xs font-black text-[var(--ink)]">
+                  {pointLabel(comment.targetPointId)}
+                </p>
                 <p className="mt-3 text-sm leading-6 text-[var(--ink-soft)]">
                   {comment.deletedAt
                     ? "Comment deleted by its author."

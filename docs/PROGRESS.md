@@ -2,7 +2,7 @@
 
 ## Map-first Native Route guidance — 2026-07-23
 
-Status: Modules 0–7 complete; point-targeted comments are next.
+Status: Modules 0–8 complete; Explore/detail integration is next.
 
 - Created `feature/map-first-native-route-guidance` from the reviewed
   `feature/live-road-routing` state without discarding or including the user's
@@ -71,6 +71,14 @@ Status: Modules 0–7 complete; point-targeted comments are next.
   guidance round-trips. The seed remains idempotent with stable fixture point
   keys. Fourteen focused schema/migration/repository tests, app typecheck, and
   focused lint pass.
+- Added route-level and waypoint-level comments with an optional signed
+  `targetPointId`, stable point labels in the composer, target-aware filtering,
+  and visible target badges. Local demo rules reject cross-route targets, and
+  migration `0009_native_route_waypoint_comments.sql` enforces the same rule
+  with a composite database foreign key. Existing null-target comments remain
+  route-wide; delete/report/like/dislike/change/remove behavior is unchanged,
+  and signature tests prove target tampering fails. Fourteen focused
+  comment/demo/migration/signature tests and app typecheck pass.
 
 ## Step-by-step Solana Wallet Integration — 2026-07-22
 
