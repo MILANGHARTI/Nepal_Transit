@@ -6,27 +6,36 @@ import { useCallback, useMemo, useState } from "react";
 
 import { configuredProgramId, normalizeSolanaError } from "@mgm/sdk";
 
-import {
-  LocationSelectorWeb,
-  type LocationOption,
-  type SelectedLocation,
+import type {
+  LocationOption,
+  SelectedLocation,
 } from "@/components/maps/location-selector.web";
 import { RouteDirectionsPanel } from "@/components/maps/route-directions-panel";
 import { RouteMap } from "@/components/maps/route-map";
 import { useNativeRouteDemo } from "@/components/providers/native-route-demo-provider.web";
 import { useMgmWalletStatus } from "@/components/wallet/wallet-provider.web";
+import {
+  NativeRouteDetailsStep,
+  type NativeRouteDetailsValue,
+} from "@/components/native-routes/builder/native-route-details-step";
+import {
+  builderButtonClass,
+  createEndpointPoints,
+  createNativeRoutePoint,
+  emptyBuilderLocation,
+  nativeRouteSlugPart,
+} from "@/components/native-routes/builder/native-route-builder-state";
+import { NativeRouteLocationStepWeb } from "@/components/native-routes/builder/native-route-location-step.web";
+import { NativeRouteModeStep } from "@/components/native-routes/builder/native-route-mode-step";
+import { WaypointListEditor } from "@/components/native-routes/builder/waypoint-list-editor";
 import { submitNativeRouteOnDevnet } from "@/features/native-routes/chain.web";
 import { indexConfirmedNativeRoutePublication } from "@/features/native-routes/gateway.web";
 import type { NativeRoute } from "@/features/native-routes/model";
-import {
-  travelModeLabels,
-  travelModeIcons,
-} from "@/features/native-routes/model";
+import { travelModeLabels } from "@/features/native-routes/model";
 import {
   MAX_NATIVE_ROUTE_INTERMEDIATE_WAYPOINTS,
   MAX_NATIVE_ROUTE_WAYPOINTS,
   nativeRoutePayloadSchema,
-  travelModeSchema,
   type NativeRouteCoordinate,
   type NativeRoutePayload,
   type NativeRoutePoint,
@@ -35,116 +44,6 @@ import {
 import { normalizeCommunityTravelMode } from "@/features/routes/routing/route-normalization";
 import { useRoadRouting } from "@/features/routes/routing/use-road-routing.web";
 import { hashNativeRoutePayloadHex } from "@/lib/hashing/native-route";
-
-const inputClass =
-  "mt-2 min-h-12 w-full rounded-lg border border-[var(--line)] bg-white px-3 py-2.5 text-sm text-[var(--ink)] focus:border-[var(--navy)]";
-const buttonClass =
-  "inline-flex min-h-11 items-center justify-center rounded-lg px-4 py-3 text-sm font-black disabled:cursor-not-allowed disabled:opacity-45";
-
-const emptyLocation: SelectedLocation = {
-  label: "",
-  placeId: null,
-  coordinates: null,
-};
-
-function slugPart(value: string) {
-  return value
-    .normalize("NFKD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLocaleLowerCase("en")
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-|-$/g, "")
-    .slice(0, 36);
-}
-
-function point(
-  id: string,
-  label: string,
-  coordinates: NativeRouteCoordinate,
-  behavior: NativeRoutePoint["behavior"] = "stop",
-): NativeRoutePoint {
-  return { id, label, coordinates, behavior };
-}
-
-function endpoints(
-  origin: SelectedLocation,
-  destination: SelectedLocation,
-): NativeRoutePoint[] {
-  if (!origin.coordinates || !destination.coordinates) return [];
-  return [
-    point("native-origin", origin.label, origin.coordinates, "stop"),
-    point(
-      "native-destination",
-      destination.label,
-      destination.coordinates,
-      "stop",
-    ),
-  ];
-}
-
-function ManualCoordinates({
-  label,
-  value,
-  onChange,
-}: {
-  label: string;
-  value: SelectedLocation;
-  onChange(value: SelectedLocation): void;
-}) {
-  const [longitude, setLongitude] = useState(
-    value.coordinates?.[0].toString() ?? "",
-  );
-  const [latitude, setLatitude] = useState(
-    value.coordinates?.[1].toString() ?? "",
-  );
-  return (
-    <details className="mt-3 rounded-lg border border-[var(--line)] bg-white p-3">
-      <summary className="cursor-pointer text-xs font-black text-[var(--navy)]">
-        Enter {label.toLocaleLowerCase("en")} coordinates manually
-      </summary>
-      <div className="mt-3 grid grid-cols-2 gap-3">
-        <label className="text-xs font-bold">
-          Longitude
-          <input
-            value={longitude}
-            onChange={(event) => setLongitude(event.target.value)}
-            inputMode="decimal"
-            className={inputClass}
-          />
-        </label>
-        <label className="text-xs font-bold">
-          Latitude
-          <input
-            value={latitude}
-            onChange={(event) => setLatitude(event.target.value)}
-            inputMode="decimal"
-            className={inputClass}
-          />
-        </label>
-      </div>
-      <button
-        type="button"
-        onClick={() => {
-          const lng = Number(longitude);
-          const lat = Number(latitude);
-          if (
-            Number.isFinite(lng) &&
-            Number.isFinite(lat) &&
-            lng >= -180 &&
-            lng <= 180 &&
-            lat >= -90 &&
-            lat <= 90
-          ) {
-            onChange({ ...value, coordinates: [lng, lat] });
-          }
-        }}
-        className="mt-3 min-h-10 rounded-lg border border-[var(--line)] px-3 text-xs font-black hover:border-[var(--navy)]"
-      >
-        Use coordinates
-      </button>
-    </details>
-  );
-}
 
 export function NativeRouteBuilderWeb({
   locationOptions,
@@ -171,7 +70,7 @@ export function NativeRouteBuilderWeb({
           option.label.toLocaleLowerCase("en") ===
           label.trim().toLocaleLowerCase("en"),
       );
-      return match ?? { ...emptyLocation, label };
+      return match ?? { ...emptyBuilderLocation, label };
     },
     [locationOptions],
   );
@@ -258,7 +157,7 @@ export function NativeRouteBuilderWeb({
   );
 
   const setEndpointPoints = useCallback(() => {
-    const next = endpoints(origin, destination);
+    const next = createEndpointPoints(origin, destination);
     setRoutePoints(next);
     setHistory([]);
   }, [destination, origin]);
@@ -276,7 +175,7 @@ export function NativeRouteBuilderWeb({
       const waypointIndex = routePoints.length - 1;
       pushPoints([
         ...routePoints.slice(0, -1),
-        point(
+        createNativeRoutePoint(
           crypto.randomUUID(),
           `Waypoint ${waypointIndex}`,
           coordinates,
@@ -447,9 +346,9 @@ export function NativeRouteBuilderWeb({
     try {
       const id = crypto.randomUUID();
       const suffix = id.slice(0, 8);
-      const originSlug = slugPart(review.origin.label) || "origin";
+      const originSlug = nativeRouteSlugPart(review.origin.label) || "origin";
       const destinationSlug =
-        slugPart(review.destination.label) || "destination";
+        nativeRouteSlugPart(review.destination.label) || "destination";
       const requestedSlug = `${originSlug}-${destinationSlug}-${suffix}`;
       const now = new Date().toISOString();
       const chainResult = programId
@@ -547,68 +446,17 @@ export function NativeRouteBuilderWeb({
       </ol>
 
       {step === 1 ? (
-        <div className="mt-7 grid gap-6 md:grid-cols-2">
-          <div>
-            <LocationSelectorWeb
-              label="Origin"
-              name="native-origin"
-              value={origin}
-              options={locationOptions}
-              placeholder="Choose or enter an origin"
-              onChange={setOrigin}
-            />
-            <ManualCoordinates
-              label="Origin"
-              value={origin}
-              onChange={setOrigin}
-            />
-          </div>
-          <div>
-            <LocationSelectorWeb
-              label="Destination"
-              name="native-destination"
-              value={destination}
-              options={locationOptions}
-              placeholder="Choose or enter a destination"
-              onChange={setDestination}
-            />
-            <ManualCoordinates
-              label="Destination"
-              value={destination}
-              onChange={setDestination}
-            />
-          </div>
-        </div>
+        <NativeRouteLocationStepWeb
+          origin={origin}
+          destination={destination}
+          options={locationOptions}
+          onOriginChange={setOrigin}
+          onDestinationChange={setDestination}
+        />
       ) : null}
 
       {step === 2 ? (
-        <fieldset className="mt-7">
-          <legend className="text-lg font-black">
-            How is this route travelled?
-          </legend>
-          <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            {travelModeSchema.options.map((mode) => (
-              <button
-                key={mode}
-                type="button"
-                aria-pressed={travelMode === mode}
-                onClick={() => setTravelMode(mode)}
-                className={`min-h-20 rounded-xl border p-4 text-left ${
-                  travelMode === mode
-                    ? "border-[var(--navy)] bg-[var(--navy)] text-white"
-                    : "border-[var(--line)] bg-[var(--canvas)] hover:border-[var(--navy)]"
-                }`}
-              >
-                <span className="text-xl font-black">
-                  {travelModeIcons[mode]}
-                </span>
-                <span className="mt-2 block text-sm font-black">
-                  {travelModeLabels[mode]}
-                </span>
-              </button>
-            ))}
-          </div>
-        </fieldset>
+        <NativeRouteModeStep value={travelMode} onChange={setTravelMode} />
       ) : null}
 
       {step === 3 ? (
@@ -626,7 +474,7 @@ export function NativeRouteBuilderWeb({
               <button
                 type="button"
                 onClick={setEndpointPoints}
-                className={`${buttonClass} bg-[var(--navy)] text-white`}
+                className={`${builderButtonClass} bg-[var(--navy)] text-white`}
               >
                 Add origin and destination
               </button>
@@ -662,7 +510,7 @@ export function NativeRouteBuilderWeb({
                 syncEndpointsFromPoints(previous);
                 setHistory((current) => current.slice(0, -1));
               }}
-              className={`${buttonClass} border border-[var(--line)]`}
+              className={`${builderButtonClass} border border-[var(--line)]`}
             >
               Undo last change
             </button>
@@ -670,14 +518,14 @@ export function NativeRouteBuilderWeb({
               type="button"
               disabled={routePoints.length === 0}
               onClick={() => pushPoints([])}
-              className={`${buttonClass} border border-[var(--line)]`}
+              className={`${builderButtonClass} border border-[var(--line)]`}
             >
               Clear route
             </button>
             <button
               type="button"
               onClick={setEndpointPoints}
-              className={`${buttonClass} border border-[var(--line)]`}
+              className={`${builderButtonClass} border border-[var(--line)]`}
             >
               Reset to endpoints
             </button>
@@ -686,197 +534,39 @@ export function NativeRouteBuilderWeb({
               {MAX_NATIVE_ROUTE_INTERMEDIATE_WAYPOINTS} guidance points
             </span>
           </div>
-          <ol
-            className="mt-5 grid gap-2"
-            aria-label="Ordered Native Route points"
-          >
-            {routePoints.map((routePoint, index) => {
-              const endpoint = index === 0 || index === routePoints.length - 1;
-              return (
-                <li
-                  key={routePoint.id}
-                  className="flex flex-wrap items-center gap-3 rounded-lg border border-[var(--line)] bg-[var(--canvas)] p-3"
-                >
-                  <span className="grid size-7 place-items-center rounded-full bg-[var(--crimson)] text-xs font-black text-white">
-                    {index + 1}
-                  </span>
-                  <div className="min-w-[12rem] flex-1">
-                    <label className="text-[0.65rem] font-black tracking-[0.06em] text-[var(--ink-soft)] uppercase">
-                      Approximate address or label
-                      <input
-                        aria-label={`Point ${index + 1} label`}
-                        value={routePoint.label}
-                        onChange={(event) =>
-                          renamePoint(
-                            routePoint.id,
-                            event.target.value,
-                            index === 0
-                              ? "origin"
-                              : index === routePoints.length - 1
-                                ? "destination"
-                                : null,
-                          )
-                        }
-                        className="mt-1 min-h-10 w-full min-w-0 rounded-lg border border-[var(--line)] bg-white px-3 text-sm font-medium tracking-normal text-[var(--ink)] normal-case"
-                      />
-                    </label>
-                    <p className="mt-1 break-all text-[0.7rem] text-[var(--ink-soft)]">
-                      {routePoint.coordinates[1].toFixed(6)},{" "}
-                      {routePoint.coordinates[0].toFixed(6)}
-                    </p>
-                  </div>
-                  <label className="text-[0.65rem] font-black tracking-[0.06em] text-[var(--ink-soft)] uppercase">
-                    Point type
-                    <select
-                      aria-label={`Point ${index + 1} type`}
-                      value={routePoint.behavior}
-                      disabled={endpoint}
-                      onChange={(event) =>
-                        pushPoints(
-                          routePoints.map((candidate) =>
-                            candidate.id === routePoint.id
-                              ? {
-                                  ...candidate,
-                                  behavior: event.target.value as
-                                    "pass-through" | "stop",
-                                }
-                              : candidate,
-                          ),
-                        )
-                      }
-                      className="mt-1 min-h-10 rounded-lg border border-[var(--line)] bg-white px-2 text-xs font-bold tracking-normal text-[var(--ink)] normal-case disabled:bg-[var(--canvas)]"
-                    >
-                      <option value="pass-through">Pass-through</option>
-                      <option value="stop">Stop</option>
-                    </select>
-                  </label>
-                  {!endpoint ? (
-                    <div className="flex gap-1">
-                      <button
-                        type="button"
-                        aria-label={`Move ${routePoint.label} earlier`}
-                        disabled={index === 1}
-                        onClick={() => {
-                          const next = [...routePoints];
-                          const previousPoint = next[index - 1];
-                          const currentPoint = next[index];
-                          if (!previousPoint || !currentPoint) return;
-                          next[index - 1] = currentPoint;
-                          next[index] = previousPoint;
-                          pushPoints(next);
-                        }}
-                        className="min-h-10 rounded border border-[var(--line)] px-2 font-black disabled:opacity-40"
-                      >
-                        ↑
-                      </button>
-                      <button
-                        type="button"
-                        aria-label={`Move ${routePoint.label} later`}
-                        disabled={index === routePoints.length - 2}
-                        onClick={() => {
-                          const next = [...routePoints];
-                          const currentPoint = next[index];
-                          const nextPoint = next[index + 1];
-                          if (!currentPoint || !nextPoint) return;
-                          next[index] = nextPoint;
-                          next[index + 1] = currentPoint;
-                          pushPoints(next);
-                        }}
-                        className="min-h-10 rounded border border-[var(--line)] px-2 font-black disabled:opacity-40"
-                      >
-                        ↓
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          pushPoints(
-                            routePoints.filter(
-                              (candidate) => candidate.id !== routePoint.id,
-                            ),
-                          )
-                        }
-                        className="min-h-10 rounded border border-red-200 px-2 text-xs font-black text-red-800"
-                      >
-                        Remove
-                      </button>
-                    </div>
-                  ) : (
-                    <span className="text-xs font-black text-[var(--ink-soft)]">
-                      {index === 0 ? "Origin" : "Destination"}
-                    </span>
-                  )}
-                </li>
-              );
-            })}
-          </ol>
+          <WaypointListEditor
+            points={routePoints}
+            onRename={renamePoint}
+            onChange={pushPoints}
+          />
         </div>
       ) : null}
 
       {step === 4 ? (
-        <div className="mt-7 grid gap-5 sm:grid-cols-2">
-          <label className="text-sm font-black">
-            Estimated duration (minutes)
-            <input
-              value={estimatedDurationMinutes}
-              onChange={(event) =>
-                setEstimatedDurationMinutes(event.target.value)
-              }
-              type="number"
-              min="1"
-              max="1440"
-              className={inputClass}
-            />
-          </label>
-          <label className="text-sm font-black">
-            Estimated cost or fare (NPR)
-            <input
-              value={estimatedCostNpr}
-              onChange={(event) => setEstimatedCostNpr(event.target.value)}
-              type="number"
-              min="0"
-              className={inputClass}
-            />
-          </label>
-          <label className="flex items-center gap-3 rounded-lg bg-[var(--canvas)] p-4 text-sm font-bold sm:col-span-2">
-            <input
-              type="checkbox"
-              checked={longJourney}
-              onChange={(event) => setLongJourney(event.target.checked)}
-            />
-            This is intentionally a long journey over 180 minutes.
-          </label>
-          {[
-            ["Best travel time", bestTravelTime, setBestTravelTime, 120],
-            [
-              "Accessibility information",
-              accessibilityInfo,
-              setAccessibilityInfo,
-              300,
-            ],
-            ["Traffic warning", trafficWarning, setTrafficWarning, 300],
-            [
-              "Road-condition warning",
-              roadConditionWarning,
-              setRoadConditionWarning,
-              300,
-            ],
-            ["Local tip", localTip, setLocalTip, 300],
-            ["Short description", description, setDescription, 500],
-          ].map(([label, value, setter, maximum]) => (
-            <label key={String(label)} className="text-sm font-black">
-              {String(label)} <span className="font-normal">(optional)</span>
-              <textarea
-                value={String(value)}
-                onChange={(event) =>
-                  (setter as (next: string) => void)(event.target.value)
-                }
-                maxLength={Number(maximum)}
-                rows={3}
-                className={inputClass}
-              />
-            </label>
-          ))}
-        </div>
+        <NativeRouteDetailsStep
+          value={{
+            estimatedDurationMinutes,
+            estimatedCostNpr,
+            longJourney,
+            bestTravelTime,
+            accessibilityInfo,
+            trafficWarning,
+            roadConditionWarning,
+            localTip,
+            description,
+          }}
+          onChange={(next: NativeRouteDetailsValue) => {
+            setEstimatedDurationMinutes(next.estimatedDurationMinutes);
+            setEstimatedCostNpr(next.estimatedCostNpr);
+            setLongJourney(next.longJourney);
+            setBestTravelTime(next.bestTravelTime);
+            setAccessibilityInfo(next.accessibilityInfo);
+            setTrafficWarning(next.trafficWarning);
+            setRoadConditionWarning(next.roadConditionWarning);
+            setLocalTip(next.localTip);
+            setDescription(next.description);
+          }}
+        />
       ) : null}
 
       {step === 5 && review ? (
@@ -1010,7 +700,7 @@ export function NativeRouteBuilderWeb({
             setReview(null);
             goToStep(step - 1);
           }}
-          className={`${buttonClass} border border-[var(--line)] bg-white`}
+          className={`${builderButtonClass} border border-[var(--line)] bg-white`}
         >
           Back
         </button>
@@ -1018,7 +708,7 @@ export function NativeRouteBuilderWeb({
           <button
             type="button"
             onClick={() => goToStep(step + 1)}
-            className={`${buttonClass} bg-[var(--navy)] text-white`}
+            className={`${builderButtonClass} bg-[var(--navy)] text-white`}
           >
             Continue
           </button>
@@ -1026,7 +716,7 @@ export function NativeRouteBuilderWeb({
           <button
             type="button"
             onClick={beginReview}
-            className={`${buttonClass} bg-[var(--navy)] text-white`}
+            className={`${builderButtonClass} bg-[var(--navy)] text-white`}
           >
             Review Native Route
           </button>
@@ -1035,7 +725,7 @@ export function NativeRouteBuilderWeb({
             type="button"
             disabled={!confirmed || busy}
             onClick={() => void publish()}
-            className={`${buttonClass} bg-[var(--crimson)] text-white`}
+            className={`${builderButtonClass} bg-[var(--crimson)] text-white`}
           >
             {busy
               ? "Publishing…"

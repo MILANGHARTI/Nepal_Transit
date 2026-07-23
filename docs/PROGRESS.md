@@ -2,7 +2,7 @@
 
 ## Map-first Native Route guidance — 2026-07-23
 
-Status: Module 0 baseline documented; implementation modules pending.
+Status: Modules 0 and 1 complete; map-first selection is next.
 
 - Created `feature/map-first-native-route-guidance` from the reviewed
   `feature/live-road-routing` state without discarding or including the user's
@@ -19,6 +19,11 @@ Status: Module 0 baseline documented; implementation modules pending.
   checks are not claimed.
 - Full evidence and external limitations are in
   `docs/MAP_FIRST_NATIVE_ROUTE.md`.
+- Split the Native Route builder without changing its five-step behavior:
+  shared point/endpoint/slug rules, the location step, travel-mode step,
+  details step, and ordered waypoint editor now have focused modules under
+  `components/native-routes/builder`. The targeted builder tests, app
+  typecheck, and focused lint run pass.
 
 ## Step-by-step Solana Wallet Integration — 2026-07-22
 
