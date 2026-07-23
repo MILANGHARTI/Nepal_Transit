@@ -249,17 +249,17 @@ values
   );
 
 insert into public.native_route_waypoints (
-  id, route_id, waypoint_order, point_kind, waypoint_behavior, label, longitude, latitude
+  id, route_id, point_key, waypoint_order, point_kind, waypoint_behavior, label, longitude, latitude, guidance_note
 )
 values
-  ('35200000-0000-4000-8000-000000000001', '15200000-0000-4000-8000-000000000001', 0, 'origin', 'stop', 'Boudha', 85.3616, 27.7215),
-  ('35200000-0000-4000-8000-000000000002', '15200000-0000-4000-8000-000000000001', 1, 'waypoint', 'pass-through', 'Gaushala', 85.3437, 27.7074),
-  ('35200000-0000-4000-8000-000000000003', '15200000-0000-4000-8000-000000000001', 2, 'waypoint', 'pass-through', 'New Baneshwor', 85.3358, 27.6889),
-  ('35200000-0000-4000-8000-000000000004', '15200000-0000-4000-8000-000000000001', 3, 'destination', 'stop', 'Patan Dhoka', 85.3201, 27.6761),
-  ('35200000-0000-4000-8000-000000000005', '15200000-0000-4000-8000-000000000002', 0, 'origin', 'stop', 'Kirtipur', 85.2778, 27.6780),
-  ('35200000-0000-4000-8000-000000000006', '15200000-0000-4000-8000-000000000002', 1, 'waypoint', 'pass-through', 'Chobhar road junction', 85.2910, 27.6744),
-  ('35200000-0000-4000-8000-000000000007', '15200000-0000-4000-8000-000000000002', 2, 'waypoint', 'pass-through', 'Balkhu', 85.2951, 27.6830),
-  ('35200000-0000-4000-8000-000000000008', '15200000-0000-4000-8000-000000000002', 3, 'destination', 'stop', 'Kalimati', 85.2990, 27.6992);
+  ('35200000-0000-4000-8000-000000000001', '15200000-0000-4000-8000-000000000001', 'boudha-origin', 0, 'origin', 'stop', 'Boudha', 85.3616, 27.7215, null),
+  ('35200000-0000-4000-8000-000000000002', '15200000-0000-4000-8000-000000000001', 'gaushala-waypoint', 1, 'waypoint', 'pass-through', 'Gaushala', 85.3437, 27.7074, null),
+  ('35200000-0000-4000-8000-000000000003', '15200000-0000-4000-8000-000000000001', 'baneshwor-waypoint', 2, 'waypoint', 'pass-through', 'New Baneshwor', 85.3358, 27.6889, null),
+  ('35200000-0000-4000-8000-000000000004', '15200000-0000-4000-8000-000000000001', 'patan-dhoka-destination', 3, 'destination', 'stop', 'Patan Dhoka', 85.3201, 27.6761, null),
+  ('35200000-0000-4000-8000-000000000005', '15200000-0000-4000-8000-000000000002', 'kirtipur-origin', 0, 'origin', 'stop', 'Kirtipur', 85.2778, 27.6780, null),
+  ('35200000-0000-4000-8000-000000000006', '15200000-0000-4000-8000-000000000002', 'chobhar-waypoint', 1, 'waypoint', 'pass-through', 'Chobhar road junction', 85.2910, 27.6744, null),
+  ('35200000-0000-4000-8000-000000000007', '15200000-0000-4000-8000-000000000002', 'balkhu-waypoint', 2, 'waypoint', 'pass-through', 'Balkhu', 85.2951, 27.6830, null),
+  ('35200000-0000-4000-8000-000000000008', '15200000-0000-4000-8000-000000000002', 'kalimati-destination', 3, 'destination', 'stop', 'Kalimati', 85.2990, 27.6992, null);
 
 insert into public.native_route_comments (
   id,

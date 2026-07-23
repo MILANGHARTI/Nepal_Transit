@@ -31,8 +31,23 @@ const payloadV2Migration = readFileSync(
   ),
   "utf8",
 );
+const guidanceMigration = readFileSync(
+  fileURLToPath(
+    new URL(
+      "../../supabase/migrations/0008_map_first_native_route_guidance.sql",
+      import.meta.url,
+    ),
+  ),
+  "utf8",
+);
 const indexer = readFileSync(
   fileURLToPath(new URL("../../scripts/sync-devnet-index.ts", import.meta.url)),
+  "utf8",
+);
+const publisher = readFileSync(
+  fileURLToPath(
+    new URL("../../app/api/native-routes/publish/route.ts", import.meta.url),
+  ),
   "utf8",
 );
 
@@ -88,6 +103,14 @@ describe("Native Route persistence contract", () => {
     expect(payloadV2Migration).toContain(
       "Version 1 preserves legacy hashes; version 2 commits normalized contributor guidance",
     );
+    expect(guidanceMigration).toContain("set point_key = id::text");
+    expect(guidanceMigration).toContain("alter column point_key set not null");
+    expect(guidanceMigration).toContain("unique (route_id, point_key)");
+    expect(guidanceMigration).toContain("guidance_note !~* 'javascript:'");
+    expect(seed).toContain("'boudha-origin'");
+    expect(seed).toContain("guidance_note");
+    expect(publisher).toContain("point_key: point.id");
+    expect(publisher).toContain("guidance_note: point.guidanceNote");
   });
 
   it("uses fixed demo IDs and conflict-safe chain indexing", () => {

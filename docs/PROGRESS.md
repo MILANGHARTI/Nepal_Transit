@@ -2,7 +2,7 @@
 
 ## Map-first Native Route guidance — 2026-07-23
 
-Status: Modules 0–6 complete; Supabase point persistence is next.
+Status: Modules 0–7 complete; point-targeted comments are next.
 
 - Created `feature/map-first-native-route-guidance` from the reviewed
   `feature/live-road-routing` state without discarding or including the user's
@@ -62,6 +62,15 @@ Status: Modules 0–6 complete; Supabase point persistence is next.
   geometry and comments. Forty focused TypeScript tests, app/SDK typechecks,
   and 20 Rust tests pass. `cargo check` still exhibits the baseline silent
   stall after TypeScript verification, so it is not claimed as passing.
+- Added migration `0008_map_first_native_route_guidance.sql` with stable
+  `point_key` backfill/not-null/route uniqueness, safe optional
+  `guidance_note`, and no provider geometry storage. Trusted publication now
+  indexes the contributor point ID and guidance alongside order, behavior,
+  coordinates, and endpoint Place IDs. Repository conversion uses point keys
+  rather than database row UUIDs; legacy rows load with null guidance and v2
+  guidance round-trips. The seed remains idempotent with stable fixture point
+  keys. Fourteen focused schema/migration/repository tests, app typecheck, and
+  focused lint pass.
 
 ## Step-by-step Solana Wallet Integration — 2026-07-22
 

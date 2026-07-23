@@ -243,6 +243,7 @@ export async function POST(request: Request) {
     const waypointResult = await supabase.from("native_route_waypoints").upsert(
       publication.route.routePoints.map((point, index, points) => ({
         route_id: id,
+        point_key: point.id,
         waypoint_order: index,
         point_kind:
           index === 0
@@ -254,6 +255,7 @@ export async function POST(request: Request) {
         longitude: point.coordinates[0],
         latitude: point.coordinates[1],
         waypoint_behavior: point.behavior,
+        guidance_note: point.guidanceNote,
         place_id:
           index === 0
             ? publication.route.origin.placeId

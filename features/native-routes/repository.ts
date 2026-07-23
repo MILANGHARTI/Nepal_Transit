@@ -8,6 +8,7 @@ import { demoNativeRouteComments, demoNativeRoutes } from "./fixtures";
 import type { NativeRoute, NativeRouteComment } from "./model";
 import {
   nativeRouteCoordinateSchema,
+  nativeRoutePointSchema,
   nativeRouteRecordSchema,
   nativeRouteStatusSchema,
   travelModeSchema,
@@ -56,11 +57,13 @@ const nativeRouteRowSchema = z.object({
 const waypointRowSchema = z.object({
   id: z.string().uuid(),
   route_id: z.string().uuid(),
+  point_key: z.string().trim().min(1).max(80),
   label: z.string(),
   longitude: z.number(),
   latitude: z.number(),
   waypoint_order: z.number().int(),
   waypoint_behavior: waypointBehaviorSchema,
+  guidance_note: z.string().nullable(),
 });
 
 const verificationRowSchema = z.object({
@@ -99,6 +102,17 @@ function coordinate(
   value: [number, number],
 ): z.infer<typeof nativeRouteCoordinateSchema> {
   return nativeRouteCoordinateSchema.parse(value);
+}
+
+export function nativeRoutePointFromRow(value: unknown) {
+  const point = waypointRowSchema.parse(value);
+  return nativeRoutePointSchema.parse({
+    id: point.point_key,
+    label: point.label,
+    coordinates: coordinate([point.longitude, point.latitude]),
+    behavior: point.waypoint_behavior,
+    guidanceNote: point.guidance_note,
+  });
 }
 
 export const getNativeRoutes = cache(
@@ -155,12 +169,7 @@ export const getNativeRoutes = cache(
         const points = waypointRows
           .filter((point) => point.route_id === row.id)
           .sort((left, right) => left.waypoint_order - right.waypoint_order)
-          .map((point) => ({
-            id: point.id,
-            label: point.label,
-            coordinates: coordinate([point.longitude, point.latitude]),
-            behavior: point.waypoint_behavior,
-          }));
+          .map(nativeRoutePointFromRow);
         const first = points[0]?.coordinates ?? null;
         const last = points.at(-1)?.coordinates ?? null;
         const record = nativeRouteRecordSchema.parse({
