@@ -2,7 +2,7 @@
 
 ## Map-first Native Route guidance — 2026-07-23
 
-Status: Modules 0–3 complete; combined waypoint-editor polish is next.
+Status: Modules 0–4 complete; contributor waypoint guidance is next.
 
 - Created `feature/map-first-native-route-guidance` from the reviewed
   `feature/live-road-routing` state without discarding or including the user's
@@ -40,6 +40,13 @@ Status: Modules 0–3 complete; combined waypoint-editor polish is next.
   server-side `ROUTING_PROVIDER` and `OSRM_BASE_URL` values; automated tests
   use mocked responses and make no external routing calls. Twelve focused
   routing tests, app typecheck, and focused lint pass.
+- Clarified the combined editor around the controlling interaction: locals add
+  only important guidance points on their preferred roads, and MGM follows
+  roads between them. The editor retains add, drag-end recalculation, remove,
+  reorder, rename, behavior, undo, clear, and reset controls while showing
+  selected/maximum point counts, distance, duration, routing provenance,
+  directions, and warnings. Eight targeted builder/map tests, app typecheck,
+  and focused lint pass.
 
 ## Step-by-step Solana Wallet Integration — 2026-07-22
 

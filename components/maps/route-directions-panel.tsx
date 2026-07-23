@@ -83,6 +83,20 @@ export function RouteDirectionsPanel({
                 {durationLabel(path.durationSeconds)}
               </dd>
             </div>
+            <div className="rounded-lg border border-[var(--line)] p-3">
+              <dt className="text-xs text-[var(--ink-soft)]">
+                Routing provider
+              </dt>
+              <dd className="mt-1 font-black">
+                {path.provider === "fixture-osrm"
+                  ? "Reviewed demo fixture"
+                  : path.provider.toLocaleUpperCase("en")}
+              </dd>
+            </div>
+            <div className="rounded-lg border border-[var(--line)] p-3">
+              <dt className="text-xs text-[var(--ink-soft)]">Route points</dt>
+              <dd className="mt-1 font-black">{path.legs.length + 1}</dd>
+            </div>
           </dl>
 
           <h4 className="mt-5 text-sm font-black">Ordered directions</h4>

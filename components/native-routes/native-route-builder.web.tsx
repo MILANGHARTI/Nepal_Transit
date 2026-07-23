@@ -472,9 +472,12 @@ export function NativeRouteBuilderWeb({
             <div>
               <h3 className="text-lg font-black">Build the community route</h3>
               <p className="mt-1 text-sm text-[var(--ink-soft)]">
-                Tap the map to add an intermediate point. Drag markers when the
-                active provider supports it. You can add up to 10 road guidance
-                points.
+                Add guidance points on roads you want the route to use. MGM
+                follows roads between those points.
+              </p>
+              <p className="mt-1 text-xs text-[var(--ink-soft)]">
+                Add only important turns or stops—you do not need to mark every
+                turn. Dragging finishes before MGM recalculates.
               </p>
             </div>
             {routePoints.length === 0 ? (
@@ -536,10 +539,21 @@ export function NativeRouteBuilderWeb({
             >
               Reset to endpoints
             </button>
-            <span className="self-center text-xs font-bold text-[var(--ink-soft)]">
-              {Math.max(0, routePoints.length - 2)}/
-              {MAX_NATIVE_ROUTE_INTERMEDIATE_WAYPOINTS} guidance points
-            </span>
+            <dl className="grid grid-cols-2 gap-x-4 self-center text-xs text-[var(--ink-soft)]">
+              <div>
+                <dt className="font-normal">Selected points</dt>
+                <dd className="font-black text-[var(--ink)]">
+                  {routePoints.length}
+                </dd>
+              </div>
+              <div>
+                <dt className="font-normal">Guidance point limit</dt>
+                <dd className="font-black text-[var(--ink)]">
+                  {Math.max(0, routePoints.length - 2)}/
+                  {MAX_NATIVE_ROUTE_INTERMEDIATE_WAYPOINTS}
+                </dd>
+              </div>
+            </dl>
           </div>
           <WaypointListEditor
             points={routePoints}
