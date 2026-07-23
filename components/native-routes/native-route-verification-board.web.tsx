@@ -256,7 +256,15 @@ export function NativeRouteVerificationBoardWeb({
                     <ol className="mt-4 grid gap-2 text-xs">
                       {route.routePoints.map((point, index) => (
                         <li key={point.id} className="flex gap-2">
-                          <strong>{index + 1}.</strong> {point.label}
+                          <strong>{index + 1}.</strong>
+                          <span>
+                            {point.label} · {point.behavior}
+                            {point.guidanceNote ? (
+                              <span className="mt-1 block text-[var(--ink-soft)]">
+                                Contributor guidance: {point.guidanceNote}
+                              </span>
+                            ) : null}
+                          </span>
                         </li>
                       ))}
                     </ol>

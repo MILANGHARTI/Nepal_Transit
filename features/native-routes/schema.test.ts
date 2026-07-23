@@ -50,6 +50,7 @@ describe("Native Route validation", () => {
         label: "Bad",
         coordinates: [181, 91] as [number, number],
         behavior: "stop" as const,
+        guidanceNote: null,
       },
     ];
     expect(nativeRoutePayloadSchema.safeParse(malformed).success).toBe(false);
@@ -62,6 +63,7 @@ describe("Native Route validation", () => {
         label: `Point ${index}`,
         coordinates: [85 + index / 1_000, 27.6] as [number, number],
         behavior: "pass-through" as const,
+        guidanceNote: null,
       }),
     );
     expect(nativeRoutePayloadSchema.safeParse(tooMany).success).toBe(false);
@@ -152,5 +154,27 @@ describe("Native Route validation", () => {
         description: "   ",
       }).description,
     ).toBeNull();
+  });
+
+  it("normalizes safe waypoint guidance and rejects script content", () => {
+    const withGuidance = validInput();
+    withGuidance.routePoints = withGuidance.routePoints.map((point, index) => ({
+      ...point,
+      guidanceNote:
+        index === 0 ? "  Enter   from the south service lane.  " : "   ",
+    }));
+    const parsed = nativeRoutePayloadSchema.parse(withGuidance);
+    expect(parsed.routePoints[0]?.guidanceNote).toBe(
+      "Enter from the south service lane.",
+    );
+    expect(parsed.routePoints[1]?.guidanceNote).toBeNull();
+
+    const unsafe = validInput();
+    unsafe.routePoints = unsafe.routePoints.map((point, index) => ({
+      ...point,
+      guidanceNote:
+        index === 0 ? "<script>alert('route')</script>" : point.guidanceNote,
+    }));
+    expect(nativeRoutePayloadSchema.safeParse(unsafe).success).toBe(false);
   });
 });

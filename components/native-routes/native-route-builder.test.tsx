@@ -280,6 +280,10 @@ describe("Native Route builder", () => {
     await user.click(screen.getByRole("button", { name: "Undo last change" }));
     await user.clear(screen.getByLabelText("Point 1 label"));
     await user.type(screen.getByLabelText("Point 1 label"), "Ratnapark East");
+    await user.type(
+      screen.getByLabelText("Point 1 waypoint guidance"),
+      "Enter from the south service lane.",
+    );
     await user.click(screen.getByRole("button", { name: "Continue" }));
     await user.type(
       screen.getByLabelText("Estimated duration (minutes)"),
@@ -311,6 +315,7 @@ describe("Native Route builder", () => {
           expect.objectContaining({
             label: "Ratnapark East",
             coordinates: [85.3153, 27.7068],
+            guidanceNote: "Enter from the south service lane.",
           }),
         ]),
       }),

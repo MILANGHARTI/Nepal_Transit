@@ -32,7 +32,7 @@ export function createNativeRoutePoint(
   coordinates: NativeRouteCoordinate,
   behavior: NativeRoutePoint["behavior"] = "stop",
 ): NativeRoutePoint {
-  return { id, label, coordinates, behavior };
+  return { id, label, coordinates, behavior, guidanceNote: null };
 }
 
 export function createEndpointPoints(

@@ -79,6 +79,7 @@ export const nativeRoutePointSchema = z.object({
   label: safeText("Waypoint label", 1, 140),
   coordinates: nativeRouteCoordinateSchema,
   behavior: waypointBehaviorSchema.default("stop"),
+  guidanceNote: optionalSafeText("Waypoint guidance", 300).default(null),
 });
 
 const nativeRoutePayloadShape = {

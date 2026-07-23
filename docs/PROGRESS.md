@@ -2,7 +2,7 @@
 
 ## Map-first Native Route guidance — 2026-07-23
 
-Status: Modules 0–4 complete; contributor waypoint guidance is next.
+Status: Modules 0–5 complete; payload version 2 is next.
 
 - Created `feature/map-first-native-route-guidance` from the reviewed
   `feature/live-road-routing` state without discarding or including the user's
@@ -47,6 +47,13 @@ Status: Modules 0–4 complete; contributor waypoint guidance is next.
   selected/maximum point counts, distance, duration, routing provenance,
   directions, and warnings. Eight targeted builder/map tests, app typecheck,
   and focused lint pass.
+- Added optional, 300-character contributor guidance to every ordered point,
+  including origin and destination. Guidance whitespace is normalized, empty
+  values become `null`, and markup/script content is rejected. The review,
+  route-detail, and verification views associate each note with its point and
+  behavior. Version-1 canonical hashing still deliberately excludes the new
+  field and its existing hash vector remains unchanged. Twenty focused
+  schema/builder/verification/hash tests, app typecheck, and focused lint pass.
 
 ## Step-by-step Solana Wallet Integration — 2026-07-22
 

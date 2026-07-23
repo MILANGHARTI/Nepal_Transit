@@ -1,5 +1,7 @@
 import type { NativeRoutePoint } from "@/features/native-routes/schema";
 
+import { WaypointGuidanceEditor } from "./waypoint-guidance-editor";
+
 export function WaypointListEditor({
   points,
   onRename,
@@ -130,6 +132,19 @@ export function WaypointListEditor({
                 {index === 0 ? "Origin" : "Destination"}
               </span>
             )}
+            <WaypointGuidanceEditor
+              pointNumber={index + 1}
+              value={routePoint.guidanceNote}
+              onChange={(guidanceNote) =>
+                onChange(
+                  points.map((candidate) =>
+                    candidate.id === routePoint.id
+                      ? { ...candidate, guidanceNote }
+                      : candidate,
+                  ),
+                )
+              }
+            />
           </li>
         );
       })}

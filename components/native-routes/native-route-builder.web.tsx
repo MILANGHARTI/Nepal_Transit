@@ -654,6 +654,14 @@ export function NativeRouteBuilderWeb({
                     <span className="ml-2 text-[var(--ink-soft)]">
                       {routePoint.behavior}
                     </span>
+                    {routePoint.guidanceNote ? (
+                      <p className="mt-2 text-[var(--ink-soft)]">
+                        <strong className="text-[var(--ink)]">
+                          Contributor guidance:
+                        </strong>{" "}
+                        {routePoint.guidanceNote}
+                      </p>
+                    ) : null}
                   </li>
                 ))}
               </ol>

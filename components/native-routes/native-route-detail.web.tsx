@@ -254,6 +254,12 @@ export function NativeRouteDetailWeb({
                     · {point.coordinates[1].toFixed(4)},{" "}
                     {point.coordinates[0].toFixed(4)}
                   </p>
+                  {point.guidanceNote ? (
+                    <p className="mt-2 rounded-lg bg-[var(--canvas)] p-3 text-xs leading-5 text-[var(--ink)]">
+                      <strong>Contributor guidance:</strong>{" "}
+                      {point.guidanceNote}
+                    </p>
+                  ) : null}
                 </div>
               </li>
             ))}
