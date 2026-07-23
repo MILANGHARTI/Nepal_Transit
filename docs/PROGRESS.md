@@ -2,7 +2,7 @@
 
 ## Map-first Native Route guidance — 2026-07-23
 
-Status: Modules 0–2 complete; dynamic routing is next.
+Status: Modules 0–3 complete; combined waypoint-editor polish is next.
 
 - Created `feature/map-first-native-route-guidance` from the reviewed
   `feature/live-road-routing` state without discarding or including the user's
@@ -31,6 +31,15 @@ Status: Modules 0–2 complete; dynamic routing is next.
   fallback. Origin and destination use distinct O/D labels and green/crimson
   marker colors, and identical endpoint coordinates are rejected before Step
   2. Twelve targeted builder/map tests, app typecheck, and focused lint pass.
+- Added a provider-neutral server routing boundary with an OSRM-compatible
+  adapter, validated request/response schemas, ordered intermediate points,
+  normalized legs and directions, in-memory request caching, 450 ms debounce,
+  request cancellation, and stale-response protection. Approved fixtures
+  remain deterministic fallbacks. Provider failures keep markers visible and
+  never create a straight-line path. Dynamic routing is configured only with
+  server-side `ROUTING_PROVIDER` and `OSRM_BASE_URL` values; automated tests
+  use mocked responses and make no external routing calls. Twelve focused
+  routing tests, app typecheck, and focused lint pass.
 
 ## Step-by-step Solana Wallet Integration — 2026-07-22
 

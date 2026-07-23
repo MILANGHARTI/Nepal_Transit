@@ -64,7 +64,7 @@ export const routeBoundsSchema = z.object({
 
 export const routePathSchema = z.object({
   routeId: z.string().min(1).max(160).nullable(),
-  provider: z.enum(["google", "fixture-osrm"]),
+  provider: z.enum(["google", "osrm", "fixture-osrm"]),
   mode: routingTravelModeSchema,
   path: z.array(routeCoordinateSchema).min(2).max(20_000),
   bounds: routeBoundsSchema,

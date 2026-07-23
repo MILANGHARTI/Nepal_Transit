@@ -14,7 +14,7 @@ export interface MapRouteOverlay {
   color: string;
   points: MapPoint[];
   path?: MapCoordinate[] | null;
-  pathSource?: "google" | "fixture-osrm" | null;
+  pathSource?: "google" | "osrm" | "fixture-osrm" | null;
   isCommunityRoute?: boolean;
 }
 
