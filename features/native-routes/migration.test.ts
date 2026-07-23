@@ -22,6 +22,15 @@ const roadRoutingMigration = readFileSync(
   ),
   "utf8",
 );
+const payloadV2Migration = readFileSync(
+  fileURLToPath(
+    new URL(
+      "../../supabase/migrations/0007_native_route_payload_v2.sql",
+      import.meta.url,
+    ),
+  ),
+  "utf8",
+);
 const indexer = readFileSync(
   fileURLToPath(new URL("../../scripts/sync-devnet-index.ts", import.meta.url)),
   "utf8",
@@ -75,6 +84,10 @@ describe("Native Route persistence contract", () => {
       "waypoint_behavior in ('pass-through', 'stop')",
     );
     expect(roadRoutingMigration).toContain("at most 12 points");
+    expect(payloadV2Migration).toContain("payload_version in (1, 2)");
+    expect(payloadV2Migration).toContain(
+      "Version 1 preserves legacy hashes; version 2 commits normalized contributor guidance",
+    );
   });
 
   it("uses fixed demo IDs and conflict-safe chain indexing", () => {

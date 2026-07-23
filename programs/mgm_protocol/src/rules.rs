@@ -113,7 +113,7 @@ pub fn new_native_route_proposal(
     ensure_protocol_active(protocol)?;
     require_nonzero_hash(&route_hash)?;
     require!(
-        payload_version == 1,
+        matches!(payload_version, 1 | 2),
         MgmError::InvalidNativeRoutePayloadVersion
     );
     let expiry_timestamp = now
@@ -554,6 +554,17 @@ mod tests {
             &config,
             key(5),
             9,
+            [7; 32],
+            TravelMode::Walking,
+            2,
+            1_000,
+            1,
+        )
+        .is_ok());
+        assert!(new_native_route_proposal(
+            &config,
+            key(5),
+            9,
             [0; 32],
             TravelMode::Walking,
             1,
@@ -567,7 +578,7 @@ mod tests {
             9,
             [7; 32],
             TravelMode::Walking,
-            2,
+            3,
             1_000,
             1,
         )

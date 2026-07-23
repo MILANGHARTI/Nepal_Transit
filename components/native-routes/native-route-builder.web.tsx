@@ -307,7 +307,7 @@ export function NativeRouteBuilderWeb({
 
   const beginReview = () => {
     const parsed = nativeRoutePayloadSchema.safeParse({
-      payloadVersion: 1,
+      payloadVersion: 2,
       origin,
       destination,
       travelMode,

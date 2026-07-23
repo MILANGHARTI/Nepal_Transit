@@ -335,8 +335,8 @@ export function proposeNativeRouteInstruction(
 ): TransactionInstruction {
   assertU64(args.proposalId, "Native Route proposal ID");
   assertNonzeroHash(args.routeHash, "Native Route hash");
-  if (args.payloadVersion !== 1) {
-    throw new RangeError("Native Route payload version must be 1.");
+  if (args.payloadVersion !== 1 && args.payloadVersion !== 2) {
+    throw new RangeError("Native Route payload version must be 1 or 2.");
   }
   const data = new BinaryWriter()
     .writeU64(args.proposalId)

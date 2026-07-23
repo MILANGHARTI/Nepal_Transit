@@ -225,6 +225,39 @@ describe("MGM PDA and instruction SDK", () => {
     });
     expect(proposal.data[48]).toBe(5);
     expect(proposal.data[49]).toBe(1);
+    const versionTwo = proposeNativeRouteInstruction(
+      MGM_LOCAL_PROGRAM_ID,
+      {
+        protocol: key(1),
+        submitterProfile: key(2),
+        proposal: key(3),
+        submitter: key(4),
+      },
+      {
+        proposalId: 43n,
+        routeHash: new Uint8Array(32).fill(8),
+        travelMode: "walking",
+        payloadVersion: 2,
+      },
+    );
+    expect(versionTwo.data[49]).toBe(2);
+    expect(() =>
+      proposeNativeRouteInstruction(
+        MGM_LOCAL_PROGRAM_ID,
+        {
+          protocol: key(1),
+          submitterProfile: key(2),
+          proposal: key(3),
+          submitter: key(4),
+        },
+        {
+          proposalId: 44n,
+          routeHash: new Uint8Array(32).fill(9),
+          travelMode: "walking",
+          payloadVersion: 3,
+        },
+      ),
+    ).toThrow("must be 1 or 2");
 
     const accounts = {
       protocol: key(1),
@@ -288,8 +321,14 @@ describe("MGM PDA and instruction SDK", () => {
     expect(proposal.submitter.equals(submitter)).toBe(true);
     expect(proposal.proposalId).toBe(42n);
     expect(proposal.travelMode).toBe("microbus");
+    expect(proposal.payloadVersion).toBe(1);
     expect(proposal.status).toBe("pending");
     expect(proposal.verifications[0]?.verifier.equals(verifier)).toBe(true);
+    const versionTwoProposalData = proposalData.slice();
+    versionTwoProposalData[81] = 2;
+    expect(
+      decodeNativeRouteProposal(versionTwoProposalData).payloadVersion,
+    ).toBe(2);
 
     const verificationData = concatBytes(
       Uint8Array.from([236, 151, 211, 205, 98, 220, 247, 130]),

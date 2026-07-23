@@ -2,7 +2,7 @@
 
 ## Map-first Native Route guidance — 2026-07-23
 
-Status: Modules 0–5 complete; payload version 2 is next.
+Status: Modules 0–6 complete; Supabase point persistence is next.
 
 - Created `feature/map-first-native-route-guidance` from the reviewed
   `feature/live-road-routing` state without discarding or including the user's
@@ -54,6 +54,14 @@ Status: Modules 0–5 complete; payload version 2 is next.
   behavior. Version-1 canonical hashing still deliberately excludes the new
   field and its existing hash vector remains unchanged. Twenty focused
   schema/builder/verification/hash tests, app typecheck, and focused lint pass.
+- Added Native Route payload version 2 across application validation,
+  deterministic canonical hashing, SDK instruction encoding/account decoding,
+  the Anchor program, and migration `0007_native_route_payload_v2.sql`.
+  Version 1 retains its exact published hash vector and rejects point guidance;
+  version 2 commits stable `guidanceNote` values while excluding calculated
+  geometry and comments. Forty focused TypeScript tests, app/SDK typechecks,
+  and 20 Rust tests pass. `cargo check` still exhibits the baseline silent
+  stall after TypeScript verification, so it is not claimed as passing.
 
 ## Step-by-step Solana Wallet Integration — 2026-07-22
 

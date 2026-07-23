@@ -13,6 +13,7 @@ export const MAX_NATIVE_ROUTE_WAYPOINTS =
   MAX_NATIVE_ROUTE_INTERMEDIATE_WAYPOINTS + 2;
 export const MAX_NATIVE_ROUTE_DURATION_MINUTES = 1_440;
 export const STANDARD_NATIVE_ROUTE_DURATION_MINUTES = 180;
+export const SUPPORTED_NATIVE_ROUTE_PAYLOAD_VERSIONS = [1, 2] as const;
 
 function normalizeWhitespace(value: string) {
   return value.trim().normalize("NFC").replace(/\s+/g, " ");
@@ -83,7 +84,7 @@ export const nativeRoutePointSchema = z.object({
 });
 
 const nativeRoutePayloadShape = {
-  payloadVersion: z.literal(1).default(1),
+  payloadVersion: z.union([z.literal(1), z.literal(2)]),
   origin: nativeRoutePayloadLocationSchema,
   destination: nativeRoutePayloadLocationSchema,
   travelMode: travelModeSchema,
@@ -119,6 +120,16 @@ const nativeRoutePayloadShape = {
 export const nativeRoutePayloadSchema = z
   .object(nativeRoutePayloadShape)
   .superRefine((input, context) => {
+    if (
+      input.payloadVersion === 1 &&
+      input.routePoints.some((point) => point.guidanceNote !== null)
+    ) {
+      context.addIssue({
+        code: "custom",
+        path: ["routePoints"],
+        message: "Waypoint guidance requires Native Route payload version 2.",
+      });
+    }
     const origin = input.origin.label.toLocaleLowerCase("en");
     const destination = input.destination.label.toLocaleLowerCase("en");
     if (origin === destination) {

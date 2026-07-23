@@ -42,6 +42,15 @@ const payload = nativeRoutePayloadSchema.parse({
   description: "A community-selected demo route.",
 });
 
+const payloadV2 = nativeRoutePayloadSchema.parse({
+  ...payload,
+  payloadVersion: 2,
+  routePoints: payload.routePoints.map((point, index) => ({
+    ...point,
+    guidanceNote: index === 0 ? "Enter from the south service lane." : null,
+  })),
+});
+
 describe("Native Route hashing", () => {
   it("uses a stable versioned payload and excludes local point IDs", async () => {
     expect(canonicalNativeRoutePayload(payload)).not.toContain('"id"');
@@ -76,6 +85,43 @@ describe("Native Route hashing", () => {
     };
     await expect(hashNativeRoutePayloadHex(changed)).resolves.not.toBe(
       await hashNativeRoutePayloadHex(payload),
+    );
+  });
+
+  it("uses a deterministic version-2 vector that commits waypoint guidance", async () => {
+    expect(canonicalNativeRoutePayload(payloadV2)).toContain(
+      '"guidanceNote":"Enter from the south service lane."',
+    );
+    await expect(hashNativeRoutePayloadHex(payloadV2)).resolves.toBe(
+      "9aee76572ea17dcd7f4a7118661ecca162b9ad95fc699327153a335681e2f5e4",
+    );
+    const changed = {
+      ...payloadV2,
+      routePoints: payloadV2.routePoints.map((point, index) =>
+        index === 0
+          ? { ...point, guidanceNote: "Use the north service lane." }
+          : point,
+      ),
+    };
+    await expect(hashNativeRoutePayloadHex(changed)).resolves.not.toBe(
+      await hashNativeRoutePayloadHex(payloadV2),
+    );
+  });
+
+  it("excludes transient road geometry and community comments from v2", async () => {
+    const displayOnlyData = {
+      ...payloadV2,
+      roadGuidance: {
+        provider: "osrm",
+        path: [
+          [85.3153, 27.7068],
+          [85.3497, 27.6786],
+        ],
+      },
+      comments: [{ body: "Helpful route." }],
+    };
+    await expect(hashNativeRoutePayloadHex(displayOnlyData)).resolves.toBe(
+      await hashNativeRoutePayloadHex(payloadV2),
     );
   });
 });

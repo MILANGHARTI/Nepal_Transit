@@ -158,6 +158,7 @@ describe("Native Route validation", () => {
 
   it("normalizes safe waypoint guidance and rejects script content", () => {
     const withGuidance = validInput();
+    withGuidance.payloadVersion = 2;
     withGuidance.routePoints = withGuidance.routePoints.map((point, index) => ({
       ...point,
       guidanceNote:
@@ -170,11 +171,21 @@ describe("Native Route validation", () => {
     expect(parsed.routePoints[1]?.guidanceNote).toBeNull();
 
     const unsafe = validInput();
+    unsafe.payloadVersion = 2;
     unsafe.routePoints = unsafe.routePoints.map((point, index) => ({
       ...point,
       guidanceNote:
         index === 0 ? "<script>alert('route')</script>" : point.guidanceNote,
     }));
     expect(nativeRoutePayloadSchema.safeParse(unsafe).success).toBe(false);
+  });
+
+  it("keeps waypoint guidance out of payload version 1", () => {
+    const versionOne = validInput();
+    versionOne.routePoints = versionOne.routePoints.map((point, index) => ({
+      ...point,
+      guidanceNote: index === 0 ? "Use the service lane." : null,
+    }));
+    expect(nativeRoutePayloadSchema.safeParse(versionOne).success).toBe(false);
   });
 });

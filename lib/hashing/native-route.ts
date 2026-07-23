@@ -2,14 +2,28 @@ import type { NativeRoutePayload } from "@/features/native-routes/schema";
 
 const encoder = new TextEncoder();
 
-const normalizedPoint = (point: NativeRoutePayload["routePoints"][number]) => ({
-  label: point.label,
-  behavior: point.behavior,
-  coordinates: [
-    Number(point.coordinates[0].toFixed(6)),
-    Number(point.coordinates[1].toFixed(6)),
-  ],
-});
+const normalizedPoint = (
+  point: NativeRoutePayload["routePoints"][number],
+  payloadVersion: NativeRoutePayload["payloadVersion"],
+) =>
+  payloadVersion === 1
+    ? {
+        label: point.label,
+        behavior: point.behavior,
+        coordinates: [
+          Number(point.coordinates[0].toFixed(6)),
+          Number(point.coordinates[1].toFixed(6)),
+        ],
+      }
+    : {
+        label: point.label,
+        behavior: point.behavior,
+        coordinates: [
+          Number(point.coordinates[0].toFixed(6)),
+          Number(point.coordinates[1].toFixed(6)),
+        ],
+        guidanceNote: point.guidanceNote,
+      };
 
 export function canonicalNativeRoutePayload(input: NativeRoutePayload) {
   return JSON.stringify({
@@ -25,7 +39,9 @@ export function canonicalNativeRoutePayload(input: NativeRoutePayload) {
       coordinates: input.destination.coordinates,
     },
     travelMode: input.travelMode,
-    routePoints: input.routePoints.map(normalizedPoint),
+    routePoints: input.routePoints.map((point) =>
+      normalizedPoint(point, input.payloadVersion),
+    ),
     estimatedDurationMinutes: input.estimatedDurationMinutes,
     estimatedCostNpr: input.estimatedCostNpr,
     longJourney: input.longJourney,
