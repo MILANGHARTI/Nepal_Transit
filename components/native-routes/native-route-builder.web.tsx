@@ -2,7 +2,7 @@
 
 import { useConnection, useWallet } from "@solana/wallet-adapter-react";
 import { useRouter } from "next/navigation";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { configuredProgramId, normalizeSolanaError } from "@mgm/sdk";
 
@@ -42,6 +42,7 @@ import {
   type TravelMode,
 } from "@/features/native-routes/schema";
 import { normalizeCommunityTravelMode } from "@/features/routes/routing/route-normalization";
+import type { RoutingWaypoint } from "@/features/routes/routing/routing-types";
 import { useRoadRouting } from "@/features/routes/routing/use-road-routing.web";
 import { hashNativeRoutePayloadHex } from "@/lib/hashing/native-route";
 
@@ -83,6 +84,10 @@ export function NativeRouteBuilderWeb({
   );
   const [travelMode, setTravelMode] = useState<TravelMode | null>(null);
   const [routePoints, setRoutePoints] = useState<NativeRoutePoint[]>([]);
+  const routePointsRef = useRef(routePoints);
+  useEffect(() => {
+    routePointsRef.current = routePoints;
+  }, [routePoints]);
   const [history, setHistory] = useState<NativeRoutePoint[][]>([]);
   const [estimatedDurationMinutes, setEstimatedDurationMinutes] = useState("");
   const [estimatedCostNpr, setEstimatedCostNpr] = useState("0");
@@ -164,17 +169,18 @@ export function NativeRouteBuilderWeb({
 
   const addPoint = useCallback(
     (coordinates: NativeRouteCoordinate) => {
-      if (routePoints.length < 2) return;
-      if (routePoints.length >= MAX_NATIVE_ROUTE_WAYPOINTS) {
+      const current = routePointsRef.current;
+      if (current.length < 2) return;
+      if (current.length >= MAX_NATIVE_ROUTE_WAYPOINTS) {
         setError(
           `You can add up to ${MAX_NATIVE_ROUTE_INTERMEDIATE_WAYPOINTS} road guidance points.`,
         );
         return;
       }
-      const destinationPoint = routePoints.at(-1)!;
-      const waypointIndex = routePoints.length - 1;
+      const destinationPoint = current.at(-1)!;
+      const waypointIndex = current.length - 1;
       pushPoints([
-        ...routePoints.slice(0, -1),
+        ...current.slice(0, -1),
         createNativeRoutePoint(
           crypto.randomUUID(),
           `Waypoint ${waypointIndex}`,
@@ -184,13 +190,14 @@ export function NativeRouteBuilderWeb({
         destinationPoint,
       ]);
     },
-    [pushPoints, routePoints],
+    [pushPoints],
   );
 
   const movePoint = useCallback(
     (pointId: string, coordinates: NativeRouteCoordinate) => {
+      const current = routePointsRef.current;
       pushPoints(
-        routePoints.map((candidate) =>
+        current.map((candidate) =>
           candidate.id === pointId ? { ...candidate, coordinates } : candidate,
         ),
       );
@@ -205,30 +212,46 @@ export function NativeRouteBuilderWeb({
         }));
       }
     },
-    [pushPoints, routePoints],
+    [pushPoints],
+  );
+
+  const changeGuidance = useCallback(
+    (pointId: string, guidanceNote: string) => {
+      setRoutePoints((current) =>
+        current.map((candidate) =>
+          candidate.id === pointId ? { ...candidate, guidanceNote } : candidate,
+        ),
+      );
+    },
+    [],
   );
 
   const normalizedRoutingMode = normalizeCommunityTravelMode(
     travelMode ?? "car",
   );
+  const routingPointSignature = JSON.stringify(
+    routePoints.map((routePoint, index, points) => ({
+      id: routePoint.id,
+      label: routePoint.label,
+      coordinates: routePoint.coordinates,
+      behavior: routePoint.behavior,
+      placeId:
+        index === 0
+          ? origin.placeId
+          : index === points.length - 1
+            ? destination.placeId
+            : null,
+      kind:
+        index === 0
+          ? "origin"
+          : index === points.length - 1
+            ? "destination"
+            : "waypoint",
+    })),
+  );
   const routingPoints = useMemo(
-    () =>
-      routePoints.map((routePoint, index, points) => ({
-        ...routePoint,
-        placeId:
-          index === 0
-            ? origin.placeId
-            : index === points.length - 1
-              ? destination.placeId
-              : null,
-        kind:
-          index === 0
-            ? ("origin" as const)
-            : index === points.length - 1
-              ? ("destination" as const)
-              : ("waypoint" as const),
-      })),
-    [destination.placeId, origin.placeId, routePoints],
+    () => JSON.parse(routingPointSignature) as RoutingWaypoint[],
+    [routingPointSignature],
   );
   const routing = useRoadRouting({
     routeId: "native-builder",
@@ -559,6 +582,7 @@ export function NativeRouteBuilderWeb({
             points={routePoints}
             onRename={renamePoint}
             onChange={pushPoints}
+            onGuidanceChange={changeGuidance}
           />
         </div>
       ) : null}

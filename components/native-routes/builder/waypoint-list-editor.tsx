@@ -6,6 +6,7 @@ export function WaypointListEditor({
   points,
   onRename,
   onChange,
+  onGuidanceChange,
 }: {
   points: NativeRoutePoint[];
   onRename(
@@ -14,6 +15,7 @@ export function WaypointListEditor({
     endpoint: "origin" | "destination" | null,
   ): void;
   onChange(points: NativeRoutePoint[]): void;
+  onGuidanceChange(pointId: string, guidanceNote: string): void;
 }) {
   return (
     <ol className="mt-5 grid gap-2" aria-label="Ordered Native Route points">
@@ -136,13 +138,7 @@ export function WaypointListEditor({
               pointNumber={index + 1}
               value={routePoint.guidanceNote}
               onChange={(guidanceNote) =>
-                onChange(
-                  points.map((candidate) =>
-                    candidate.id === routePoint.id
-                      ? { ...candidate, guidanceNote }
-                      : candidate,
-                  ),
-                )
+                onGuidanceChange(routePoint.id, guidanceNote)
               }
             />
           </li>

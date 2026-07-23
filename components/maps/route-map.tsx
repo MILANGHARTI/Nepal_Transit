@@ -1,6 +1,8 @@
+import { memo } from "react";
+
 import { RouteMapWeb } from "./route-map.web";
 import type { RouteMapProps } from "./map-types";
 
-export function RouteMap(props: RouteMapProps) {
+export const RouteMap = memo(function RouteMap(props: RouteMapProps) {
   return <RouteMapWeb {...props} />;
-}
+});

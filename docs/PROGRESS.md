@@ -2,7 +2,7 @@
 
 ## Map-first Native Route guidance — 2026-07-23
 
-Status: Modules 0–11 complete; performance and responsive polish are next.
+Status: Modules 0–12 complete; final test expansion and documentation remain.
 
 - Created `feature/map-first-native-route-guidance` from the reviewed
   `feature/live-road-routing` state without discarding or including the user's
@@ -103,6 +103,15 @@ Status: Modules 0–11 complete; performance and responsive polish are next.
   changes discussion usefulness only and cannot change pending status or vote
   counts. Sixteen focused ranking/demo/Explore tests, app typecheck, and focused
   lint pass.
+- Memoized the map boundary and stabilized routing/map inputs so waypoint
+  guidance keystrokes no longer enter edit history, recalculate roads, or
+  rebuild MapLibre. Coordinate/behavior/order changes still debounce, abort
+  stale requests, preserve the previous valid path while loading, and replace
+  geometry only after success. Existing dynamic map imports, drag-end routing,
+  stable point keys, wallet-aware reaction loading, and duplicate-action
+  guards remain intact. Sixteen focused builder/routing/comment tests, app
+  typecheck, and focused lint pass; viewport checks are part of final browser
+  verification.
 
 ## Step-by-step Solana Wallet Integration — 2026-07-22
 

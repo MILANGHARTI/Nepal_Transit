@@ -236,6 +236,28 @@ describe("Native Route builder", () => {
     expect(within(list).getAllByRole("listitem")).toHaveLength(4);
   });
 
+  it("keeps waypoint guidance as a text-only edit", async () => {
+    const user = userEvent.setup();
+    render(
+      <NativeRouteBuilderWeb
+        locationOptions={locations}
+        initialOrigin="Ratnapark"
+        initialDestination="Koteshwor"
+      />,
+    );
+    await reachRouteStep(user);
+    const undo = screen.getByRole("button", { name: "Undo last change" });
+    expect(undo).toBeDisabled();
+    await user.type(
+      screen.getByLabelText("Point 1 waypoint guidance"),
+      "Use the south entrance.",
+    );
+    expect(undo).toBeDisabled();
+    expect(
+      screen.getByRole("list", { name: "Ordered Native Route points" }),
+    ).toHaveTextContent("Use the south entrance.");
+  });
+
   it("enforces ten guidance points and supports point type, clear, and reset", async () => {
     const user = userEvent.setup();
     render(
