@@ -14,7 +14,17 @@ npm run build
 npm run test:e2e
 ```
 
-`npm run check` runs this website release sequence. The road-routing suite covers the keyless OpenFreeMap style, marker/path separation, refusal of legacy provider geometry, route bounds and instruction normalization, Satdobato fallback compatibility/provenance, mode mapping, Nepal motorbike warnings, explicit no-result behavior, editor add/drag-hook/remove/reorder/undo/clear/reset/10-point limit/type intent, payload validation and hashing, plus all prior Explore, claims, comments, reputation, SDK, migration, and demo rules.
+`npm run check` runs this website release sequence. The map-first suite covers
+shared origin/destination selection, distinct markers, identical-coordinate
+rejection, contributor-point/road-path separation, dynamic request validation,
+debounce, cancellation, stale-response protection, caching, OSRM normalization,
+fixture fallback, and explicit no-line failure. Editor coverage includes
+add/drag/reorder/rename/behavior/remove/undo/clear/reset/10-point limits,
+guidance normalization, and proof that guidance-only typing neither reroutes
+nor enters undo history. It also covers payload v1 compatibility and v2
+hashing, stable persistence keys, route/point comment signatures and
+constraints, Explore visibility, detailed verification context, and
+verification-first ranking unaffected by reactions.
 
 The production-server E2E script starts `next start`, checks all public routes including the Native Route builder/detail, exercises route filtering, and verifies the missing-route 404. It does not require a map credential, wallet extension, or live third-party RPC.
 
@@ -51,7 +61,14 @@ Only run after deployment and funding are intentionally available:
 8. Finalize, then confirm route/profile accounts and the Supabase index agree.
 9. Retry finalization and verify it fails.
 
-Repeat the same flow for a Native Route proposal. Confirm no signature occurs while adding/moving points, compare the canonical off-chain payload with its on-chain hash, and verify comments/reactions remain in Supabase rather than Solana.
+Repeat the same flow for a Native Route proposal. Confirm no signature occurs
+while adding, moving, or refining points; inspect the route after each point
+change rather than accepting an automatically selected path. Compare the
+canonical off-chain v1 or v2 payload with its on-chain hash. Confirm calculated
+geometry and directions are excluded, and verify comments/reactions remain in
+Supabase rather than Solana. Add one route-wide and one point-targeted comment;
+tampering with the signed target must fail, and reaction counts must not change
+proposal votes, status, or reputation.
 
 Hosted Supabase claims require applying migrations/seed twice in a disposable project, exercising anon RLS denial, signed actions, and repeat indexing. Do not call static SQL tests a hosted migration or RLS pass.
 

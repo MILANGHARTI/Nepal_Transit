@@ -2,7 +2,9 @@
 
 ## Map-first Native Route guidance — 2026-07-23
 
-Status: Modules 0–12 complete; final test expansion and documentation remain.
+Status: Modules 0–14 complete with local automated and responsive-browser
+verification. Hosted services, browser-wallet transactions, live Devnet
+deployment, and public deployment remain environment-dependent.
 
 - Created `feature/map-first-native-route-guidance` from the reviewed
   `feature/live-road-routing` state without discarding or including the user's
@@ -29,8 +31,7 @@ Status: Modules 0–12 complete; final test expansion and documentation remain.
   markers, editable labels, clear actions, and an accessible text summary.
   Search remains available and manual coordinates are now an advanced
   fallback. Origin and destination use distinct O/D labels and green/crimson
-  marker colors, and identical endpoint coordinates are rejected before Step
-  2. Twelve targeted builder/map tests, app typecheck, and focused lint pass.
+  marker colors, and identical endpoint coordinates are rejected before Step 2. Twelve targeted builder/map tests, app typecheck, and focused lint pass.
 - Added a provider-neutral server routing boundary with an OSRM-compatible
   adapter, validated request/response schemas, ordered intermediate points,
   normalized legs and directions, in-memory request caching, 450 ms debounce,
@@ -112,6 +113,28 @@ Status: Modules 0–12 complete; final test expansion and documentation remain.
   guards remain intact. Sixteen focused builder/routing/comment tests, app
   typecheck, and focused lint pass; viewport checks are part of final browser
   verification.
+- Expanded the release documentation around the permanent product rule,
+  map-first endpoint and point editing, dynamic-routing configuration and
+  failure behavior, payload v1/v2 compatibility, stable persistence keys,
+  route-wide versus point-targeted discussion, verification-first ranking,
+  on-chain/off-chain boundaries, demo/live distinctions, and operational
+  limitations.
+- Final release evidence: clean install completed with the documented legacy
+  peer warnings and 51 audit findings; app, SDK, and indexer typechecks pass; 26
+  test files and 117 tests pass; the production build and all 13
+  production-server checks pass. Rustfmt, Cargo check, Clippy, 20 Rust tests,
+  Anchor SBF/IDL build, and the temporary-validator integration pass. The
+  formatter and ESLint still report only the exact four formatting files and
+  wallet hydration rule recorded at baseline, including preserved user work
+  outside this feature.
+- Responsive browser checks covered Explore, the Native Route builder, Verify,
+  About, and a Native Route detail at 375, 768, 1024, and 1440 CSS pixels:
+  every page had zero horizontal overflow and zero clipped visible controls.
+  The map-first editor rendered a 382-pixel map with explicit origin and
+  destination modes plus confirm/cancel behavior. The detail map rendered at
+  384 pixels with its ordered text guide and honest no-line state. No runtime
+  console errors appeared; only the existing WalletConnect dependency warning
+  appeared in development.
 
 ## Step-by-step Solana Wallet Integration — 2026-07-22
 

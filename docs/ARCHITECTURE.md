@@ -12,8 +12,9 @@ Browser
   ├─ Wallet Standard connection, Devnet transactions, and signed messages
   └─ optional, labeled in-memory demo state
         │
-Next.js server rendering
+Next.js server
   ├─ validated public Supabase reads and local fixture fallback
+  ├─ validated OSRM-compatible road-routing boundary and request cache
   ├─ wallet-signature-verified comment/reaction gateway
   └─ confirmed Native Route publication validation
         │
@@ -28,9 +29,25 @@ Solana Devnet
 
 Important route points and rendered paths are separate data. `MapRouteOverlay.points` supplies origin/destination/waypoint/public-stop markers. `MapRouteOverlay.path` is optional and must come from a normalized `RoutePath`. MapLibre never derives a path from marker coordinates and renders only legitimate stored road geometry.
 
-The browser-only routing hook validates endpoints and selects only a compatible, separately sourced stored fixture. If none exists, markers and text remain visible with an explicit unavailable state and no fabricated straight line.
+The browser-only routing hook validates ordered points, debounces changes,
+aborts superseded requests, ignores stale responses, and calls a provider-neutral
+server endpoint. The server may select an approved fixture or a configured
+OSRM-compatible provider, validates the response, and caches normalized
+results. If routing is unavailable, markers and text remain visible with an
+explicit unavailable state and no fabricated straight line.
 
-Route geometry, stops, descriptions, detailed place references, free-form notes, comments, reactions, reports, and search stay off-chain. The canonical Native Route payload uses versioned JSON, ordered `[longitude, latitude]` points, and pass-through/stop intent; only its SHA-256 digest, travel-mode enum, proposal identity, votes, final state, and reputation effects go to Solana. Dense OSRM paths and turn instructions are excluded from the canonical payload. Supabase never overrides final chain state.
+Route geometry, stops, descriptions, detailed place references, free-form
+notes, comments, reactions, reports, and search stay off-chain. Canonical
+Native Route payload version 1 preserves its original ordered coordinate and
+behavior contract. Version 2 additionally commits stable point keys and
+normalized point guidance. Only the SHA-256 digest, payload version,
+travel-mode enum, proposal identity, votes, final state, and reputation effects
+go to Solana. Dense OSRM paths, turn instructions, and discussion are excluded
+from both canonical payloads. Supabase never overrides final chain state.
+
+Route-wide and point-targeted comments share the signed server mutation path.
+A point target must reference a stable point on the same route. Discussion
+reactions do not feed route verification, reputation, or trust ranking.
 
 ## Write paths
 

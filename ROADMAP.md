@@ -86,3 +86,21 @@ Status: implementation and local automated verification complete; real Google cr
 - migration `0006_road_routing.sql`, canonical hash update, tests, and operational documentation
 
 Live/following GPS remains outside the active website MVP because `AGENTS.md` explicitly excludes live or background GPS.
+
+## Milestone 10 — map-first local route authorship
+
+Status: implementation and local verification complete; hosted routing,
+Supabase, live-wallet, and public-deployment evidence remain
+configuration-dependent.
+
+- one shared map for explicit origin and destination selection
+- ordered stop/pass-through guidance points with stable IDs and optional local notes
+- server-side OSRM-compatible routing with debounce, cancellation, cache, and honest failure states
+- payload version 2 while preserving the exact version-1 hash contract
+- versioned persistence for point guidance and route/waypoint-scoped comments
+- detailed Explore, route-detail, and verification views
+- exact-endpoint and verification-first ranking unaffected by comment popularity
+- responsive, accessible editor controls and text alternatives
+
+The controlling rule is permanent: MGM follows roads between a local's chosen
+points and lets the local refine them. MGM does not decide the route for them.

@@ -47,7 +47,11 @@ const checks = [
   ["/contribute", 200, "Share local route knowledge"],
   ["/contribute?mode=native", 200, "Native Route builder"],
   ["/verify", 200, "Community verification"],
-  ["/native-routes/boudha-patan-community-microbus", 200, "Ordered waypoints"],
+  [
+    "/native-routes/boudha-patan-community-microbus",
+    200,
+    "Ordered local guide",
+  ],
   ["/profile", 200, "Connect a wallet"],
   ["/demo", 200, "Three-minute demo"],
   ["/about", 200, "Project charter"],

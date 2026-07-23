@@ -23,6 +23,12 @@ Community-verified public transport information for Nepal, with public route dis
 
 MGM turns scattered local transit knowledge into information commuters can inspect and verify. Anyone can browse the three canonical demonstration transit routes and clearly labeled Native Route proposals without an account or wallet. A browser wallet is only required when a contributor submits or verifies an update.
 
+For Native Routes, the local contributor remains the author: they choose the
+origin, destination, and important guidance points. MGM follows roads between
+those ordered points and lets the contributor refine them until the displayed
+route matches lived experience. MGM never silently substitutes a route of its
+own.
+
 | Capability       | MVP behavior                                                                         |
 | ---------------- | ------------------------------------------------------------------------------------ |
 | Route discovery  | Search three canonical transit routes and clearly separated Native Route proposals   |
@@ -91,7 +97,7 @@ The initialized protocol requires three independent verifiers and a verification
 - **Trust layer:** Solana Devnet, Anchor 0.32.1, Rust
 - **Wallets:** Solana Wallet Standard through Wallet Adapter
 - **Data:** Supabase PostgreSQL with versioned migrations and local fixture fallback
-- **Maps:** MapLibre GL, OpenFreeMap, OpenStreetMap data, stored OSRM-derived demo guidance
+- **Maps:** MapLibre GL, OpenFreeMap, OpenStreetMap data, stored fixtures, and an optional server-side OSRM-compatible routing provider
 - **Validation:** Zod at application boundaries
 - **Quality:** ESLint, Prettier, Vitest, strict type checks, production builds, browser E2E smoke checks, Rustfmt, Clippy, Cargo tests
 - **Delivery:** GitHub Actions and Vercel
@@ -127,12 +133,18 @@ NEXT_PUBLIC_MGM_PROGRAM_ID=5AXn9TTKMhbtwAMGqLDqWYeQKsqvCynY3CCpL3cVVzPg
 
 Supabase is optional for the public demo. Server-only indexer and write-path variables are documented in [.env.example](.env.example) and [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md). Never expose a service-role key through a `NEXT_PUBLIC_` variable.
 
+Dynamic routing is also optional. `ROUTING_PROVIDER=fixture` makes no external
+requests. Set `ROUTING_PROVIDER=osrm` and a server-only `OSRM_BASE_URL` to
+calculate roads for arbitrary contributor points. A provider failure keeps the
+points and text available and removes the route line; MGM never falls back to a
+misleading straight segment.
+
 ## Quality gates
 
 The GitHub Actions workflow runs the complete website release gate and an independent Rust program gate on every push and pull request.
 
 ```bash
-# Formatting, lint, all TypeScript projects, 95 tests,
+# Formatting, lint, all TypeScript projects, unit/component tests,
 # production build, and 13 browser E2E checks
 npm run check
 
@@ -176,6 +188,9 @@ docs/                   Architecture, security, testing, deployment, and demo do
 
 - Exactly three canonical Nepal transit routes ship with the MVP, all labeled as demonstration data; Native Route fixtures are shown separately as community proposals.
 - A route line is rendered only when valid stored road guidance exists; MGM does not draw deceptive straight lines between sparse markers.
+- Native Route payload version 2 commits ordered contributor point IDs, behavior, coordinates, and optional point guidance. Calculated road geometry, directions, and discussion remain off-chain and outside the hash.
+- Comments may discuss the route as a whole or one stable contributor point. Reactions improve discussion usefulness only; they never affect verification status or reputation.
+- Search favors exact endpoints and independently verified knowledge. Popularity cannot turn a pending proposal into a verified route.
 - OpenFreeMap provides the keyless vector basemap. A local neutral style preserves route-point usability if remote map resources fail.
 - The project does not scrape or bulk-download community tile servers.
 - MGM does not claim parity with proprietary traffic, live navigation, or global place inventories.
@@ -198,6 +213,7 @@ Please review [docs/SECURITY.md](docs/SECURITY.md) before reporting a vulnerabil
 - [Blockchain integration](docs/BLOCKCHAIN.md)
 - [Database and indexer](docs/DATABASE.md)
 - [Road-routing implementation](docs/ROAD_ROUTING_IMPLEMENTATION.md)
+- [Map-first Native Route workflow](docs/MAP_FIRST_NATIVE_ROUTE.md)
 - [Compatibility matrix](docs/COMPATIBILITY.md)
 - [Final audit report](docs/FINAL_AUDIT.md)
 

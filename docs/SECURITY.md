@@ -7,6 +7,7 @@
 - The browser is untrusted. Client-side disabling is usability only; the program enforces security.
 - Local demo state is simulated, tab-local, unsigned, and visibly labeled.
 - OpenFreeMap/OpenStreetMap supplies untrusted display data only and has no authority over MGM trust state.
+- An OSRM-compatible provider calculates advisory geometry only. It cannot choose contributor points, alter a signed payload, or affect verification.
 
 ## Verified protocol protections
 
@@ -25,7 +26,16 @@ The same protections apply to dedicated Native Route proposals: deterministic pr
 
 ## Off-chain write security
 
-Browser Supabase roles are read-only. A hosted comment, reaction, deletion, or report is accepted only when the server verifies a fresh Ed25519 signature from the claimed Solana wallet over a versioned canonical message. A UUID nonce is consumed once, timestamps expire after five minutes, comments have a database-enforced cooldown, reaction/report pairs are unique, and a comment author cannot self-like. Report-threshold comments and mutation nonces are excluded from public reads. React safely escapes displayed text; Zod and SQL reject empty, overlong, markup, or `javascript:` comment content.
+Browser Supabase roles are read-only. A hosted comment, reaction, deletion, or
+report is accepted only when the server verifies a fresh Ed25519 signature from
+the claimed Solana wallet over a versioned canonical message. For comments,
+the optional stable point target is part of that signed message and a composite
+foreign key proves the point belongs to the same route. A UUID nonce is
+consumed once, timestamps expire after five minutes, comments have a
+database-enforced cooldown, reaction/report pairs are unique, and a comment
+author cannot self-like. Report-threshold comments and mutation nonces are
+excluded from public reads. React safely escapes displayed text; Zod and SQL
+reject empty, overlong, markup, or `javascript:` comment and guidance content.
 
 Live Native Route publication indexing does not trust a client-supplied signature string. The server verifies Devnet genesis, executable program owner, proposal owner/discriminator/PDA, submitter, payload hash/version/mode, confirmed signature status, and that the transaction contains both the program and proposal accounts before storing chain fields. The scheduled indexer independently reconciles the same account data.
 
@@ -49,7 +59,16 @@ Raw GPS, route geometry, photographs, free-form notes, and personal travel histo
 
 MGM never requests live location or runs background tracking. The active repository scope explicitly excludes live/background GPS. No `navigator.geolocation` call or location watcher exists, and there is no location history to retain or send to Supabase/Solana.
 
-Treat labels, ordered coordinates, and pass-through/stop intent as contributor-reviewed MGM payload data. The local road fallback is separately sourced from OpenStreetMap/OSRM and includes ODbL attribution. OpenFreeMap is used without credentials; do not bulk-download from OpenStreetMap's public tile servers or assume either public service has a production SLA.
+Treat labels, ordered coordinates, pass-through/stop intent, stable point keys,
+and version-2 point guidance as contributor-reviewed MGM payload data.
+Calculated geometry and directions are separately sourced routing results and
+must never be folded into the signature or presented as the local's decision.
+Routing provider configuration is server-only; do not place private endpoints
+or credentials in a `NEXT_PUBLIC_` variable. The local road fallback is
+separately sourced from OpenStreetMap/OSRM and includes ODbL attribution.
+OpenFreeMap is used without credentials; do not bulk-download from
+OpenStreetMap's public tile servers or assume either public service has a
+production SLA.
 
 ## Incident response
 

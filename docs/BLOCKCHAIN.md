@@ -18,7 +18,14 @@ The program ID must match `declare_id!`, `Anchor.toml`, the SDK fallback constan
 
 The three route hashes in local fixtures and Supabase are lowercase 64-character hex values. The browser and indexer decode these exact bytes before deriving a route PDA; they do not hash the hex string again.
 
-Native Route hashes use canonical payload version 1. Labels and all optional fields are normalized by Zod, ordered points use `[longitude, latitude]`, pass-through/stop intent is committed, point coordinates are rounded to six decimal places for hashing, UI-only point IDs are excluded, and SHA-256 produces the exact 32 bytes stored in the proposal. Dense routed geometry and provider instructions are never serialized into an instruction.
+Native Route hashes support canonical payload versions 1 and 2. Version 1
+retains its exact published byte contract: normalized labels, ordered
+`[longitude, latitude]` coordinates, committed pass-through/stop intent,
+six-decimal coordinate rounding, and no UI point IDs or guidance. Version 2
+also commits stable point keys and normalized optional point guidance. SHA-256
+produces the exact 32 bytes stored in the proposal. Dense routed geometry,
+provider instructions, comments, and reactions are never serialized into an
+instruction.
 
 ## Instruction lifecycle
 
@@ -30,7 +37,7 @@ Native Route hashes use canonical payload version 1. Labels and all optional fie
 
 The Native Route lifecycle is parallel rather than disguised as a route-change claim:
 
-1. The contributor initializes a profile if needed and calls `propose_native_route` with proposal ID, 32-byte route hash, bounded travel mode, and payload version 1.
+1. The contributor initializes a profile if needed and calls `propose_native_route` with proposal ID, 32-byte route hash, bounded travel mode, and supported payload version 1 or 2.
 2. Each independent wallet calls `verify_native_route` once with confirm or challenge; the submitter, expired proposals, and final proposals are rejected.
 3. Any signer calls `finalize_native_route` after at least three wallets and the configured total weight. More confirmation weight accepts; a tie or more challenge weight rejects.
 4. Submitter and every recorded verifier profile are re-derived and updated atomically. Accepted/rejected Native Routes use the same simple `+10/-10` submitter and `+3/-2` verifier reputation rules as claims.
@@ -53,7 +60,7 @@ Off-chain only:
 - route geometry and ordered stop coordinates
 - raw GPS, photographs, free-form notes, and travel history
 - searchable route descriptions
-- Native Route labels, Place IDs, ordered points, travel details, comments, reactions, and reports
+- Native Route labels, Place IDs, ordered points and guidance, travel details, comments, reactions, and reports
 - the Supabase read index and optional transaction signatures
 
 There is no token, reward vault, reward claim, or monetary promise in this release.
