@@ -2,8 +2,10 @@
 
 ## Status
 
-Modules 0–1 record the reviewed architecture and add the browser-independent
-location domain. Browser geolocation behavior is not implemented yet.
+Modules 0–2 record the reviewed architecture, add the browser-independent
+location domain, and isolate Geolocation/Permissions API access behind tested
+SSR-safe browser services. UI state and product behavior are not implemented
+yet.
 
 ## Product boundary
 

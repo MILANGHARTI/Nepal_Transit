@@ -20,6 +20,11 @@ Status: Module 0 architecture review and baseline complete.
   reading validation, Haversine/proximity/movement helpers, human-readable
   distance formatting, stable error codes, and a boolean-only preference codec.
   Focused formatting, lint, strict typecheck, and 7 unit tests pass.
+- Module 2 isolated Geolocation and Permissions API access in SSR-safe browser
+  services. One-shot and guidance options, stable private error mapping,
+  unsupported/insecure handling, permission fallback, idempotent watch cleanup,
+  and stale-callback protection are covered by 12 focused service tests; all 19
+  location tests pass with formatting, lint, and strict typecheck.
 
 ## Map-first Native Route guidance — 2026-07-23
 
