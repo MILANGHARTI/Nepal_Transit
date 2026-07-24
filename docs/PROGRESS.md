@@ -55,6 +55,12 @@ Status: Module 0 architecture review and baseline complete.
   verification-first trust weight remain dominant; a focused test proves a
   nearby popular pending route cannot outrank a farther verified route on
   proximity alone.
+- Module 9 reused the existing road-routing abstraction for a separate
+  current-position-to-route-start request. A dashed blue `access-leg` overlay,
+  provider steps/distance/duration, honest line-free unavailable fallback,
+  straight-line distance, and routing-provider privacy disclosure are separate
+  from the unchanged community-route overlay. All 22 focused map, Explore, and
+  routing tests pass.
 
 ## Map-first Native Route guidance — 2026-07-23
 

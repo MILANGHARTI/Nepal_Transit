@@ -26,6 +26,13 @@ manually selected origin. Proximity adds a bounded usefulness bonus and an
 explanation on route cards; it is never persisted and cannot override the
 verification-first trust signal by itself.
 
+For a selected route, Explore may ask the existing routing abstraction for a
+temporary access leg from the current point to the published route start. The
+access leg is a distinct dashed overlay and directions panel. When no provider
+route is available, MGM retains the markers and straight-line distance but
+draws no navigation line. The UI discloses that the configured provider may
+receive the current request point and that MGM does not save it.
+
 ## Product boundary
 
 Live location is temporary user context—not route data, verification data, or

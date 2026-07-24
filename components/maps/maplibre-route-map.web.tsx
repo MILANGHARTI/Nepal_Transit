@@ -40,7 +40,8 @@ export function createMapLibreRouteStyle(
         },
       },
     };
-    const selected = !selectedRouteId || route.id === selectedRouteId;
+    const selected =
+      Boolean(route.role) || !selectedRouteId || route.id === selectedRouteId;
     layers.push(
       {
         id: `${sourceId}-casing`,
@@ -62,6 +63,12 @@ export function createMapLibreRouteStyle(
           "line-color": route.color,
           "line-width": selected ? 6 : 4,
           "line-opacity": selected ? 1 : 0.55,
+          ...(route.role
+            ? {
+                "line-dasharray":
+                  route.role === "access-leg" ? [1.5, 1.5] : [0.8, 1.4],
+              }
+            : {}),
         },
       },
     );
@@ -184,7 +191,8 @@ export function MapLibreRouteMapWeb({
     const markers: maplibregl.Marker[] = [];
 
     for (const route of routes) {
-      const includeInBounds = !selectedRouteId || route.id === selectedRouteId;
+      const includeInBounds =
+        Boolean(route.role) || !selectedRouteId || route.id === selectedRouteId;
       if (includeInBounds && route.pathSource !== "google") {
         route.path?.forEach((coordinate) => bounds.extend(coordinate));
       }

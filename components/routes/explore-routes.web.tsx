@@ -36,6 +36,7 @@ import {
 } from "@/features/native-routes/schema";
 import { getGeolocationPermissionState } from "@/features/location/geolocation-permission.web";
 import type { CurrentLocation } from "@/features/location/location-types";
+import { formatLocationDistance } from "@/features/location/location-distance";
 import { useCurrentLocation } from "@/features/location/use-current-location.web";
 import { useLocationPreference } from "@/features/location/use-location-preference.web";
 
@@ -59,6 +60,22 @@ function routeOverlay(
     path: roadGuidance?.path ?? null,
     pathSource: roadGuidance?.provider ?? null,
     isCommunityRoute: route.kind === "native",
+  };
+}
+
+export function temporaryAccessOverlay(
+  selectedRouteId: string,
+  roadGuidance: RoutePath,
+): MapRouteOverlay {
+  return {
+    id: `access:${selectedRouteId}`,
+    name: "Temporary path to route start",
+    color: "#176BDA",
+    points: [],
+    path: roadGuidance.path,
+    pathSource: roadGuidance.provider,
+    isCommunityRoute: false,
+    role: "access-leg",
   };
 }
 
@@ -264,13 +281,52 @@ export function ExploreRoutesWeb({
     mode: guidanceMode,
     storedPath: selected?.roadGuidance ?? null,
   });
-  const overlays = ranked.map((entry) =>
+  const accessPoints = useMemo(() => {
+    const location = currentLocation.location;
+    const routeStart = selected?.points[0];
+    if (!location || !routeStart) return [];
+    return [
+      {
+        id: "current-location-access-origin",
+        label: "Current location",
+        coordinates: location.coordinates,
+        placeId: null,
+        behavior: "stop" as const,
+        kind: "origin" as const,
+      },
+      {
+        id: `access-start-${routeStart.id}`,
+        label: routeStart.label,
+        coordinates: routeStart.coordinates,
+        placeId: null,
+        behavior: "stop" as const,
+        kind: "destination" as const,
+      },
+    ];
+  }, [currentLocation.location, selected]);
+  const accessRouting = useRoadRouting({
+    routeId: `access:${selected?.id ?? "no-selected-route"}`,
+    points: accessPoints,
+    mode: guidanceMode,
+    storedPath: null,
+  });
+  const communityOverlays = ranked.map((entry) =>
     routeOverlay(
       entry.route,
       entry.route.id === selected?.id
         ? routing.path
         : (entry.route.roadGuidance ?? null),
     ),
+  );
+  const overlays =
+    selected && accessRouting.path
+      ? [
+          ...communityOverlays,
+          temporaryAccessOverlay(selected.id, accessRouting.path),
+        ]
+      : communityOverlays;
+  const selectedRanking = ranked.find(
+    (entry) => entry.route.id === selected?.id,
   );
   const nativeRouteHref = `/contribute?mode=native&origin=${encodeURIComponent(origin.label)}&destination=${encodeURIComponent(destination.label)}`;
 
@@ -556,6 +612,35 @@ export function ExploreRoutesWeb({
 
             {selected ? (
               <div className="mt-4 grid gap-4">
+                {currentLocation.location && accessPoints.length === 2 ? (
+                  <div className="grid gap-3">
+                    <RouteDirectionsPanel
+                      origin="Current location"
+                      destination={selected.points[0]?.label ?? selected.origin}
+                      mode={guidanceMode}
+                      routing={accessRouting}
+                      title="Temporary path to route start"
+                    />
+                    {!accessRouting.path &&
+                    selectedRanking?.distanceToStartMeters !== null &&
+                    selectedRanking?.distanceToStartMeters !== undefined ? (
+                      <p className="rounded-lg border border-blue-200 bg-blue-50 p-3 text-sm font-bold text-[var(--navy)]">
+                        Route start is approximately{" "}
+                        {formatLocationDistance(
+                          selectedRanking.distanceToStartMeters,
+                        )}{" "}
+                        away. Road guidance to this route start is unavailable;
+                        MGM has not drawn a direct line as navigation.
+                      </p>
+                    ) : null}
+                    <p className="text-xs leading-5 text-[var(--ink-soft)]">
+                      When road guidance is requested, the current point may be
+                      sent to the configured routing provider. MGM does not save
+                      it. This temporary path is not community verified and
+                      never changes the published route.
+                    </p>
+                  </div>
+                ) : null}
                 <RouteDirectionsPanel
                   origin={selected.origin}
                   destination={selected.destination}

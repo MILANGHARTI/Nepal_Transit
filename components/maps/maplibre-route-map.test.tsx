@@ -73,4 +73,28 @@ describe("MapLibre route geometry", () => {
     );
     expect(style.sources).not.toHaveProperty("route-points-only");
   });
+
+  it("styles a temporary access leg distinctly from community routes", () => {
+    const style = createMapLibreRouteStyle(
+      [
+        {
+          ...pointsOnly,
+          id: "access",
+          points: [],
+          path: [
+            [85.3, 27.7],
+            [85.31, 27.71],
+          ],
+          pathSource: "osrm",
+          role: "access-leg",
+        },
+      ],
+      "community",
+    );
+    expect(
+      style.layers.find((layer) => layer.id === "route-access-line"),
+    ).toMatchObject({
+      paint: { "line-dasharray": [1.5, 1.5] },
+    });
+  });
 });

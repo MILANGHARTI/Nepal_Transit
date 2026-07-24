@@ -190,6 +190,15 @@ describe("Explore route interactions", () => {
     );
     expect(screen.getByText(/Accuracy: approximately 24 m/)).toBeVisible();
     expect(screen.getAllByText(/Route starts .* from you/)).toHaveLength(3);
+    expect(screen.getByText("Temporary path to route start")).toBeVisible();
+    expect(
+      screen.getByText(/Road guidance to this route start is unavailable/),
+    ).toBeVisible();
+    expect(
+      screen.getByText(
+        /current point may be sent to the configured routing provider/,
+      ),
+    ).toBeVisible();
     expect(window.localStorage.getItem("mgm.location.enabled.v1")).toBe("true");
 
     await user.click(
