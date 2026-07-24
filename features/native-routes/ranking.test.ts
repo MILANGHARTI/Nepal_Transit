@@ -105,4 +105,50 @@ describe("MGM route trust ranking", () => {
     );
     expect(result[0]?.route.id).toBe("exact-pending");
   });
+
+  it("adds route-start distance without allowing proximity to override trust", () => {
+    const nearbyPending = {
+      ...popularPending,
+      id: "nearby-pending",
+      points: [
+        {
+          ...popularPending.points[0]!,
+          coordinates: [85.31, 27.68] as [number, number],
+        },
+        ...popularPending.points.slice(1),
+      ],
+    };
+    const fartherVerified = {
+      ...verified,
+      id: "farther-verified",
+      points: [
+        {
+          ...verified.points[0]!,
+          coordinates: [85.34, 27.7] as [number, number],
+        },
+        ...verified.points.slice(1),
+      ],
+    };
+    const result = rankDiscoverableRoutes(
+      [nearbyPending, fartherVerified],
+      {
+        origin: "",
+        destination: "",
+        originCoordinates: [85.31, 27.68],
+        travelMode: "all",
+        sort: "most-trusted",
+      },
+      new Date("2026-07-20T00:00:00.000Z"),
+    );
+    expect(result[0]?.route.id).toBe("farther-verified");
+    expect(
+      result.find((entry) => entry.route.id === "nearby-pending"),
+    ).toMatchObject({
+      nearbyStart: true,
+    });
+    expect(
+      result.find((entry) => entry.route.id === "nearby-pending")
+        ?.distanceToStartMeters,
+    ).toBeLessThan(1);
+  });
 });

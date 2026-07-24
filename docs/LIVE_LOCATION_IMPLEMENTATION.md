@@ -21,6 +21,11 @@ derived from geolocation at review, the contributor must separately acknowledge
 that deliberate publication will make the origin part of the public community
 route. Contribute never starts a foreground watch.
 
+Explore calculates route-start distance in memory from either the current or
+manually selected origin. Proximity adds a bounded usefulness bonus and an
+explanation on route cards; it is never persisted and cannot override the
+verification-first trust signal by itself.
+
 ## Product boundary
 
 Live location is temporary user context—not route data, verification data, or

@@ -189,6 +189,7 @@ describe("Explore route interactions", () => {
       expect(screen.getByLabelText("Origin")).toHaveValue("Current location"),
     );
     expect(screen.getByText(/Accuracy: approximately 24 m/)).toBeVisible();
+    expect(screen.getAllByText(/Route starts .* from you/)).toHaveLength(3);
     expect(window.localStorage.getItem("mgm.location.enabled.v1")).toBe("true");
 
     await user.click(

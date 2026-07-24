@@ -49,6 +49,12 @@ Status: Module 0 architecture review and baseline complete.
   warning, and an additional review acknowledgment while the raw location
   remains unchanged. No watch or wallet signature is used for selection; all 38
   focused builder/location tests pass.
+- Module 8 added ephemeral Haversine distance from the selected origin to each
+  route start, bounded proximity scoring, “Nearby start” context, and
+  human-readable route-card distance. Destination relevance and the existing
+  verification-first trust weight remain dominant; a focused test proves a
+  nearby popular pending route cannot outrank a farther verified route on
+  proximity alone.
 
 ## Map-first Native Route guidance — 2026-07-23
 

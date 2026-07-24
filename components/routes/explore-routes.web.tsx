@@ -215,8 +215,16 @@ export function ExploreRoutesWeb({
         destination: destination.label,
         travelMode,
         sort,
+        originCoordinates: origin.coordinates,
       }),
-    [availableRoutes, destination.label, origin.label, sort, travelMode],
+    [
+      availableRoutes,
+      destination.label,
+      origin.coordinates,
+      origin.label,
+      sort,
+      travelMode,
+    ],
   );
   const [selectedRouteId, setSelectedRouteId] = useState<string | null>(
     () =>
@@ -467,6 +475,9 @@ export function ExploreRoutesWeb({
                     route={entry.route}
                     selected={entry.route.id === selected?.id}
                     explanation={entry.scoreExplanation}
+                    distanceToStartMeters={entry.distanceToStartMeters}
+                    nearbyStart={entry.nearbyStart}
+                    currentLocationOrigin={origin.label === "Current location"}
                     onSelect={() => setSelectedRouteId(entry.route.id)}
                   />
                 ))}

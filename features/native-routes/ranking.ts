@@ -1,17 +1,22 @@
 import type { DiscoverableRoute } from "./model";
 import type { NativeRouteSort, TravelMode } from "./schema";
+import { routeStartProximity } from "@/features/location/location-distance";
+import type { LocationCoordinate } from "@/features/location/location-schema";
 
 export interface RouteRankingInput {
   origin: string;
   destination: string;
   travelMode: TravelMode | "all";
   sort: NativeRouteSort;
+  originCoordinates?: LocationCoordinate | null;
 }
 
 export interface RankedRoute {
   route: DiscoverableRoute;
   rankScore: number;
   scoreExplanation: string[];
+  distanceToStartMeters: number | null;
+  nearbyStart: boolean;
 }
 
 function normalize(value: string) {
@@ -108,6 +113,11 @@ export function rankDiscoverableRoutes(
 
       const explanation: string[] = [];
       let score = 0;
+      const start = route.points[0]?.coordinates;
+      const proximity =
+        input.originCoordinates && start
+          ? routeStartProximity(input.originCoordinates, start)
+          : null;
       const exactOrigin = origin && normalize(route.origin) === origin;
       const exactDestination =
         destination && normalize(route.destination) === destination;
@@ -148,9 +158,27 @@ export function rankDiscoverableRoutes(
       score += Math.min(1_000, route.contributorReputation);
       score += Math.min(300, route.likeCount * 8 + route.commentCount * 4);
       score += sortBonus(route, input.sort, now);
+      if (proximity) {
+        const proximityBonus = Math.max(
+          0,
+          900 - Math.min(900, proximity.distanceMeters / 5),
+        );
+        score += proximityBonus;
+        explanation.push(
+          proximity.nearby
+            ? "Nearby route start"
+            : "Distance to route start considered",
+        );
+      }
 
       return [
-        { route, rankScore: Math.round(score), scoreExplanation: explanation },
+        {
+          route,
+          rankScore: Math.round(score),
+          scoreExplanation: explanation,
+          distanceToStartMeters: proximity?.distanceMeters ?? null,
+          nearbyStart: proximity?.nearby ?? false,
+        },
       ];
     })
     .sort((left, right) => {

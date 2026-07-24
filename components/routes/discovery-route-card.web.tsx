@@ -7,6 +7,7 @@ import {
   travelModeLabels,
   type DiscoverableRoute,
 } from "@/features/native-routes/model";
+import { formatLocationDistance } from "@/features/location/location-distance";
 
 function timeLabel(value: string | null) {
   if (!value) return "Not independently confirmed yet";
@@ -22,11 +23,17 @@ export function DiscoveryRouteCardWeb({
   route,
   selected,
   explanation,
+  distanceToStartMeters,
+  nearbyStart,
+  currentLocationOrigin,
   onSelect,
 }: {
   route: DiscoverableRoute;
   selected: boolean;
   explanation: string[];
+  distanceToStartMeters: number | null;
+  nearbyStart: boolean;
+  currentLocationOrigin: boolean;
   onSelect(): void;
 }) {
   const verified = route.verificationStatus === "community-verified";
@@ -76,6 +83,15 @@ export function DiscoveryRouteCardWeb({
         <p className="mt-3 line-clamp-2 text-sm leading-6 text-[var(--ink-soft)]">
           {route.description}
         </p>
+
+        {distanceToStartMeters !== null ? (
+          <p className="mt-3 rounded-lg bg-blue-50 px-3 py-2 text-xs font-bold text-[var(--navy)]">
+            {nearbyStart ? "Nearby start · " : ""}
+            Route starts {formatLocationDistance(
+              distanceToStartMeters,
+            )} from {currentLocationOrigin ? "you" : "the selected origin"}
+          </p>
+        ) : null}
 
         <dl className="mt-5 grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
           <div>
