@@ -2,12 +2,12 @@
 
 ## Status
 
-Modules 0–6 record the reviewed architecture, add the browser-independent
-location domain, isolate Geolocation/Permissions API access behind tested
-SSR-safe browser services, and implement the boolean-only remembered-choice
-hook plus separate one-shot and bounded foreground-watch state hooks. The shared
-map accepts a separate current-location marker that updates without entering
-route points or reconstructing the map on each coordinate.
+Modules 0–17 are implemented. The architecture review, browser-independent
+location domain, SSR-safe Geolocation/Permissions API services, boolean-only
+remembered choice, one-shot and bounded foreground-watch hooks, map
+integration, Explore and Contribute flows, ranking, temporary routing,
+guidance, progress, off-route recovery, privacy audit, accessibility,
+regression coverage, and documentation are complete.
 
 Explore now explains foreground use before its action, requests one position
 only from that action (or for a returning enabled user whose browser permission
@@ -114,25 +114,34 @@ The only persisted location setting is the boolean preference
 only after the contributor reviews the editable origin, accepts the disclosure,
 and deliberately uses the existing publication flow.
 
-## Reviewed current behavior
+Automated tests enforce these boundaries at the domain, service, hook, map,
+Explore, builder, routing, guidance, and source-audit layers. Responsive
+browser inspection covers 375, 768, 1024, and 1440 px. Real-device geolocation,
+production HTTPS permission behavior, hosted routing, live wallet/Devnet
+transactions, and public deployment remain external verification.
+
+## Module 0 pre-implementation review
+
+The following section records the baseline reviewed before implementation. It
+is historical evidence, not the current feature state.
 
 ### Location
 
-The website does not currently call the browser Geolocation or Permissions API.
-Explore and Contribute require a known location choice, map selection, or manual
-coordinates. No current-location marker or foreground watch exists.
+The website did not call the browser Geolocation or Permissions API. Explore
+and Contribute required a known location choice, map selection, or manual
+coordinates. No current-location marker or foreground watch existed.
 
 ### Map architecture
 
-`RouteMap` provides the server-safe wrapper and
+`RouteMap` provided the server-safe wrapper and
 `components/maps/route-map.web.tsx` dynamically imports MapLibre without SSR.
-`components/maps/maplibre-route-map.web.tsx` currently initializes the map,
+`components/maps/maplibre-route-map.web.tsx` initialized the map,
 sets route styles, creates route-point markers, fits bounds, and installs edit
-handlers in one effect. Its dependency list includes route data, so it must be
+handlers in one effect. Its dependency list included route data, so it had to be
 split before GPS updates can move a separate current-location marker without
 rebuilding community-route layers and markers.
 
-Current-location display will be a distinct optional map input. It will not be
+Current-location display was planned as a distinct optional map input, never
 inserted into `MapRouteOverlay.points`.
 
 ### Routing architecture
@@ -144,7 +153,7 @@ debouncing, cancellation, request identity, and an in-memory cache. Invalid or
 unavailable road guidance produces an honest unavailable state; MGM does not
 draw a straight line as navigation.
 
-Temporary access and rejoin requests will reuse this abstraction. Their
+Temporary access and rejoin requests were planned to reuse this abstraction. Their
 overlays, provider disclosures, and lifecycle remain separate from published
 community-route geometry.
 
@@ -154,7 +163,7 @@ community-route geometry.
 then scores exact endpoint matches, community verification, freshness,
 confirmation ratio, contributor reputation, lightweight engagement, and the
 selected sort. Verification has a much larger weight than engagement.
-Location proximity will be calculated as ephemeral metadata and will improve
+Location proximity was planned as ephemeral metadata that would improve
 usefulness without allowing distance or likes to override trust.
 
 ### Explore
@@ -171,9 +180,9 @@ The Native Route builder's first step owns editable origin and destination
 values. Users can select suggestions, type labels, click the shared map, drag
 markers, or enter coordinates. The existing five-step review and wallet-backed
 publication flow is the only path that may make an explicitly reviewed origin
-public. Contribute will never call `watchPosition`.
+public. Contribute was required never to call `watchPosition`.
 
-## Planned browser-state lifecycle
+## Implemented browser-state lifecycle
 
 - First visit: explain the feature and wait for “Use my location.”
 - Successful one-shot request: keep the position in React memory and persist
@@ -193,8 +202,8 @@ public. Contribute will never call `watchPosition`.
 - Accuracy, altitude, heading, and speed depend on the device and may be null.
 - Road guidance can disclose the current request point to the configured
   routing provider. Fixture mode cannot route arbitrary live points.
-- Automated tests will mock geolocation, permissions, timers, MapLibre, and
-  routing. They are not evidence of real-device GPS, production HTTPS, or a
+- Automated tests mock geolocation, permissions, timers, MapLibre, and routing.
+  They are not evidence of real-device GPS, production HTTPS, or a
   hosted routing provider.
 
 ## Module 0 baseline — 2026-07-24

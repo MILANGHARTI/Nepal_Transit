@@ -2,7 +2,8 @@
 
 ## Foreground live location — 2026-07-24
 
-Status: Module 0 architecture review and baseline complete.
+Status: Modules 0–17 implemented; final repository and external verification
+results are recorded in the completion report.
 
 - Created `feature/foreground-live-location` from the reviewed map-first Native
   Route branch while preserving the user's existing API/logger work.
@@ -104,6 +105,12 @@ Status: Module 0 architecture review and baseline complete.
   surprise-request. Remembered denial immediately shows recovery instructions
   and hides the request-loop action. The complete automated suite now passes 39
   files and 179 tests without real geolocation or routing-provider calls.
+- Module 17 updated the README, roadmap, architecture, security, testing, demo,
+  product requirements, historical routing notes, progress record, and the
+  implementation guide. Current documentation now consistently distinguishes
+  opt-in temporary foreground location from prohibited background tracking,
+  persistence, verification use, and blockchain use. No new environment
+  variable is required.
 
 ## Map-first Native Route guidance — 2026-07-23
 

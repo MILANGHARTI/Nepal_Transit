@@ -8,6 +8,7 @@ MGM is a website-only Next.js App Router project. Public pages are server-render
 Browser
   ├─ public Next.js pages
   ├─ provider-neutral points, road paths, directions, and editor state
+  ├─ optional in-memory current position and bounded foreground guidance state
   ├─ keyless MapLibre/OpenFreeMap display with MGM route overlays
   ├─ Wallet Standard connection, Devnet transactions, and signed messages
   └─ optional, labeled in-memory demo state
@@ -35,6 +36,36 @@ server endpoint. The server may select an approved fixture or a configured
 OSRM-compatible provider, validates the response, and caches normalized
 results. If routing is unavailable, markers and text remain visible with an
 explicit unavailable state and no fabricated straight line.
+
+## Foreground location boundary
+
+`features/location` owns browser-independent location types, validation,
+distance rules, stable private errors, and the boolean preference codec.
+Browser API access is isolated in `.web.ts` services and hooks. Explore uses a
+one-shot position as an optional in-memory origin and starts `watchPosition`
+only after the user explicitly starts foreground guidance. Contribute can
+request one position as an editable draft origin but never starts a watcher.
+
+Current location is a separate `MapCurrentLocation` input. It never enters
+`MapRouteOverlay.points`, the selected community route, route progress data, or
+canonical payloads. Temporary access and rejoin legs have distinct overlay
+roles and reuse the existing routing boundary without becoming published
+geometry. Marker updates can occur immediately, while routing refreshes are
+gated by movement and time to limit provider disclosure.
+
+The latest location, previous location, and a small bounded confidence window
+exist only in React memory. Stop, Forget, route reset, manual-origin
+replacement, guidance completion, and unmount clear the applicable state and
+watcher. The sole persisted setting is the boolean
+`mgm.location.enabled.v1`; permission state, coordinates, accuracy, movement,
+and progress are not stored. Location never affects verification, reputation,
+Supabase records, Solana accounts, analytics, logs, cookies, or URL state.
+
+One deliberate conversion is possible in Contribute: if a one-shot origin is
+still location-derived at review, the contributor must acknowledge that
+publishing will make the editable origin part of public route data. The
+existing reviewed publication flow—not the browser location request—performs
+that conversion.
 
 Route geometry, stops, descriptions, detailed place references, free-form
 notes, comments, reactions, reports, and search stay off-chain. Canonical

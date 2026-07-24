@@ -8,7 +8,12 @@ Branch: `feature/live-road-routing`
 
 MGM now renders a polyline only when it has a separately validated road path. Ordered stops and contributor waypoints remain important markers and routing inputs, but they can never be silently promoted into navigation geometry. The map is now MapLibre with OpenFreeMap's keyless Liberty vector style, and road guidance uses a documented OpenStreetMap/OSRM fixture only where one exists.
 
-The repository's active `AGENTS.md` explicitly excludes live or background GPS from the MVP. That instruction takes precedence over the attached feature brief, so this change does not request location permission, call `navigator.geolocation`, watch a device position, add follow mode, or store location history. The existing “not live GPS” product language remains accurate.
+This milestone did not request location permission, call
+`navigator.geolocation`, watch a device position, add follow mode, or store
+location history. That was the active boundary on 2026-07-20. The later
+foreground-location milestone reuses this routing architecture for temporary
+access and rejoin legs while continuing to prohibit background tracking and
+location persistence.
 
 ## Root cause
 
@@ -80,5 +85,7 @@ The final command matrix and responsive browser results are recorded in `docs/PR
 ## External limitations
 
 - The public OpenFreeMap service has no MGM-controlled SLA; a local neutral-style fallback preserves points and overlays if it is unavailable.
-- Live location and follow mode are intentionally absent because the active repository scope forbids live/background GPS.
+- This milestone predates foreground location. The current implementation adds
+  opt-in foreground location under the stricter temporary-context boundary
+  documented in `docs/LIVE_LOCATION_IMPLEMENTATION.md`.
 - Hosted Supabase, a deployed Devnet program, real wallet extensions, production HTTPS, and public deployment remain operator checks.

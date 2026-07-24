@@ -85,7 +85,9 @@ Status: implementation and local automated verification complete; real Google cr
 - Native Route editor with maximum 10 intermediate guidance points and pass-through/stop intent
 - migration `0006_road_routing.sql`, canonical hash update, tests, and operational documentation
 
-Live/following GPS remains outside the active website MVP because `AGENTS.md` explicitly excludes live or background GPS.
+At the time of this milestone, live/following GPS remained outside the active
+scope. Milestone 11 later introduced narrowly scoped, privacy-conscious
+foreground location without changing stored route or trust data.
 
 ## Milestone 10 — map-first local route authorship
 
@@ -104,3 +106,24 @@ configuration-dependent.
 
 The controlling rule is permanent: MGM follows roads between a local's chosen
 points and lets the local refine them. MGM does not decide the route for them.
+
+## Milestone 11 — privacy-conscious foreground location
+
+Status: implementation, automated coverage, and responsive browser inspection
+complete; real-device geolocation, hosted routing, production HTTPS, and public
+deployment remain external checks.
+
+- optional one-shot current-location origin in Explore and Contribute
+- explicitly started, foreground-only community-route guidance
+- separate current marker, access leg, community route, and rejoin leg
+- rate-limited temporary routing, ordered-point progress, and conservative
+  off-route recovery
+- denial recovery, manual fallbacks, accessible controls, and responsive text
+  guidance
+- boolean-only remembered preference with no coordinate or movement storage
+
+The controlling privacy rule is permanent: live location is temporary user
+context—not route data, verification data, reputation input, Supabase data, or
+blockchain data. The only exception is an origin that a contributor edits,
+reviews, separately acknowledges, and deliberately publishes through the
+existing community-route flow.

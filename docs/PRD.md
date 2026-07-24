@@ -17,10 +17,15 @@ Demonstrate that a Nepal public-transport update can be browsed without an accou
 - Solana Devnet-only Anchor program and TypeScript SDK
 - Supabase public read index with local fixture fallback
 - clearly labeled in-memory demo when no program is configured
+- optional one-shot current-location origin and explicit foreground Explore
+  guidance, with boolean-only preference storage and manual fallbacks
 
 ## Excluded
 
-Expo/React Native apps, native releases, live/background GPS, photos on-chain, real identity, AI, nationwide coverage, a custom token, rewards, mainnet payments, governance, and advanced anti-fraud systems.
+Expo/React Native apps, native releases, background location tracking, retained
+location history, location-based verification or reputation, photos on-chain,
+real identity, AI, nationwide coverage, a custom token, rewards, mainnet
+payments, governance, and advanced anti-fraud systems.
 
 ## Success criteria
 
@@ -29,4 +34,7 @@ Expo/React Native apps, native releases, live/background GPS, photos on-chain, r
 - Chain mode cannot send outside Devnet or with an invalid/unverified program setup.
 - Self votes, duplicate votes, premature/repeated finalization, expired verification, and unsafe arithmetic fail at the program layer.
 - Supabase browser access is read-only and service credentials remain server-only.
+- Foreground coordinates remain temporary user context and never become route,
+  verification, reputation, Supabase, or blockchain data unless a contributor
+  explicitly reviews and publishes an editable origin as part of a route.
 - Release checks and the three-minute demo are reproducible from repository documentation.

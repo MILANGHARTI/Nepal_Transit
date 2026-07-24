@@ -55,9 +55,30 @@ Production metadata uses the configured `NEXT_PUBLIC_SITE_URL`. Missing or inval
 
 ## Privacy
 
-Raw GPS, route geometry, photographs, free-form notes, and personal travel history stay off-chain. Wallet addresses and signed actions are public and pseudonymous, not anonymous. MGM collects no name, email, phone number, password, or government identity for the MVP.
+Raw GPS, route geometry, photographs, free-form notes, and personal travel
+history stay off-chain. Wallet addresses and signed actions are public and
+pseudonymous, not anonymous. MGM collects no name, email, phone number,
+password, or government identity for the MVP.
 
-MGM never requests live location or runs background tracking. The active repository scope explicitly excludes live/background GPS. No `navigator.geolocation` call or location watcher exists, and there is no location history to retain or send to Supabase/Solana.
+Optional location is user initiated and foreground only. The first request is
+preceded by an explanation; a returning enabled user is auto-requested only
+when browser permission is already `granted`. Explore starts a watcher only
+after “Start guidance,” and Stop/Pause, Forget, manual-origin replacement,
+route reset, completion, or unmount clears it. Contribute uses only a one-shot
+request.
+
+Coordinates, accuracy, movement samples, progress, and permission state remain
+in browser memory. They are not written to local/session storage, cookies,
+IndexedDB, URL state, analytics, logs, Supabase, or Solana. The only stored
+value is the boolean preference `mgm.location.enabled.v1`. The configured
+routing provider may receive a current request point only for a temporary
+access or rejoin calculation; the interface discloses that boundary. No
+background tracking or retained location history exists.
+
+A location-derived Contribute origin can become public route data only after it
+is editable, reviewed, separately acknowledged, and deliberately published
+through the existing route flow. It never becomes verification evidence,
+reputation input, or blockchain location data.
 
 Treat labels, ordered coordinates, pass-through/stop intent, stable point keys,
 and version-2 point guidance as contributor-reviewed MGM payload data.

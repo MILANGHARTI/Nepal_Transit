@@ -59,7 +59,10 @@ Public transport knowledge in Nepal is often current but informal: commuters kno
 3. Let independent commuters confirm or challenge it.
 4. Finalize the outcome on Solana Devnet and expose the history publicly.
 
-The system deliberately avoids tokens, payments, location tracking, and speculative incentives. Trust comes from attributable verification, not financial rewards.
+The system deliberately avoids tokens, payments, background location tracking,
+and speculative incentives. Optional foreground location is temporary browser
+context under the user's control; trust comes from attributable verification,
+not location evidence or financial rewards.
 
 ## Architecture
 
@@ -76,7 +79,12 @@ flowchart LR
     I --> S
 ```
 
-Only hashes, claim state, verification outcomes, route counters, and reputation are finalized on-chain. Route geometry, photographs, raw GPS, and personal travel history stay off-chain. The active MVP does not request live location.
+Only hashes, claim state, verification outcomes, route counters, and reputation
+are finalized on-chain. Route geometry, photographs, raw GPS, and personal
+travel history stay off-chain. An optional one-shot position can help choose an
+origin, and an explicitly started foreground watch can provide temporary
+guidance while Explore is open. MGM stores only the user's boolean location
+preference—never coordinates or movement history.
 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/PROTOCOL.md](docs/PROTOCOL.md), and [docs/DATABASE.md](docs/DATABASE.md) for the complete trust and data model.
 
@@ -202,6 +210,11 @@ docs/                   Architecture, security, testing, deployment, and demo do
 - Signed transactions are restricted to the configured Solana Devnet genesis hash, use preflight, and wait for confirmed status.
 - Client and API input is validated with Zod.
 - Raw GPS, route geometry, photographs, and personal travel history remain off-chain.
+- Live coordinates remain in browser memory, are cleared by the user or
+  foreground-guidance lifecycle, and are never sent to Supabase, Solana,
+  analytics, logs, cookies, or coordinate-bearing URLs. A configured routing
+  provider may receive a current point only when calculating a temporary access
+  or rejoin path, as disclosed in the interface.
 - No custom token, reward flow, mainnet payment, or DAO governance exists.
 
 Please review [docs/SECURITY.md](docs/SECURITY.md) before reporting a vulnerability. Do not disclose secrets or exploitable details in a public issue.
@@ -219,7 +232,12 @@ Please review [docs/SECURITY.md](docs/SECURITY.md) before reporting a vulnerabil
 
 ## Project boundaries
 
-MGM is intentionally a website-only, three-route Devnet MVP. It does not include native mobile releases, live/background GPS, nationwide route coverage, AI, a token, monetary rewards, mainnet payments, ZK identity, or governance. These boundaries keep the submission inspectable, honest, and safe.
+MGM is intentionally a website-only, three-route Devnet MVP. It does not
+include native mobile releases, background location tracking, retained
+location history, nationwide route coverage, AI, a token, monetary rewards,
+mainnet payments, ZK identity, or governance. Foreground location is optional,
+temporary, and never verification or blockchain data. These boundaries keep
+the submission inspectable, honest, and safe.
 
 ## Acknowledgements
 
