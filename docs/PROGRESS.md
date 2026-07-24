@@ -39,6 +39,11 @@ Status: Module 0 architecture review and baseline complete.
   styling, and manual-pan follow cancellation. A focused MapLibre lifecycle test
   proves GPS rerenders move the dedicated marker without reconstructing the map
   or community-route markers; all 8 map tests pass.
+- Module 6 added Explore's first-use explanation, action-gated one-shot request,
+  current-location origin, accuracy/retry feedback, manual-origin replacement,
+  Stop and Forget controls, safe remembered-granted auto-acquisition, denial
+  recovery, and current-location map wiring. A `prompt` state never causes an
+  automatic browser request; 37 focused Explore/location tests pass.
 
 ## Map-first Native Route guidance — 2026-07-23
 

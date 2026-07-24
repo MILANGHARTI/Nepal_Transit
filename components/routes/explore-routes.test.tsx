@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
 
 import "@testing-library/jest-dom/vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { LocationError } from "@/features/location/location-errors";
 import type { DiscoverableRoute } from "@/features/native-routes/model";
 import type { NativeRoute } from "@/features/native-routes/model";
 import { demoNativeRoutes } from "@/features/native-routes/fixtures";
@@ -12,9 +13,23 @@ import { demoNativeRoutes } from "@/features/native-routes/fixtures";
 import { ExploreRoutesWeb } from "./explore-routes.web";
 
 const providerMock = vi.hoisted(() => ({ routes: [] as NativeRoute[] }));
+const locationServiceMock = vi.hoisted(() => ({
+  requestCurrentLocation: vi.fn(),
+}));
+const permissionMock = vi.hoisted(() => ({
+  getGeolocationPermissionState: vi.fn(),
+}));
 
 vi.mock("@/components/providers/native-route-demo-provider.web", () => ({
   useNativeRouteDemo: () => providerMock,
+}));
+
+vi.mock("@/features/location/geolocation-service.web", () => ({
+  requestCurrentLocation: locationServiceMock.requestCurrentLocation,
+}));
+
+vi.mock("@/features/location/geolocation-permission.web", () => ({
+  getGeolocationPermissionState: permissionMock.getGeolocationPermissionState,
 }));
 
 vi.mock("@/components/maps/location-selector.web", () => ({
@@ -120,6 +135,123 @@ const routes = [
 describe("Explore route interactions", () => {
   beforeEach(() => {
     providerMock.routes = [];
+    locationServiceMock.requestCurrentLocation.mockReset();
+    permissionMock.getGeolocationPermissionState.mockReset();
+    permissionMock.getGeolocationPermissionState.mockResolvedValue("prompt");
+    const values = new Map<string, string>();
+    Object.defineProperty(window, "localStorage", {
+      configurable: true,
+      value: {
+        get length() {
+          return values.size;
+        },
+        clear: () => values.clear(),
+        getItem: (key: string) => values.get(key) ?? null,
+        key: (index: number) => [...values.keys()][index] ?? null,
+        removeItem: (key: string) => {
+          values.delete(key);
+        },
+        setItem: (key: string, value: string) => {
+          values.set(key, value);
+        },
+      } satisfies Storage,
+    });
+  });
+
+  it("explains first use before requesting and makes location the origin", async () => {
+    const user = userEvent.setup();
+    locationServiceMock.requestCurrentLocation.mockResolvedValue({
+      coordinates: [85.32, 27.68],
+      accuracyMeters: 24,
+      altitudeMeters: null,
+      altitudeAccuracyMeters: null,
+      headingDegrees: null,
+      speedMetersPerSecond: null,
+      capturedAt: 1,
+    });
+    render(
+      <ExploreRoutesWeb
+        routes={routes}
+        initialOrigin=""
+        initialDestination=""
+        dataSource="test"
+        notices={[]}
+        useLocalNativeState={false}
+      />,
+    );
+    expect(
+      screen.getByText("Find routes from where you are"),
+    ).toBeInTheDocument();
+    expect(locationServiceMock.requestCurrentLocation).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole("button", { name: "Use my location" }));
+    await waitFor(() =>
+      expect(screen.getByLabelText("Origin")).toHaveValue("Current location"),
+    );
+    expect(screen.getByText(/Accuracy: approximately 24 m/)).toBeVisible();
+    expect(window.localStorage.getItem("mgm.location.enabled.v1")).toBe("true");
+
+    await user.click(
+      screen.getByRole("button", { name: "Stop using my location" }),
+    );
+    expect(screen.getByLabelText("Origin")).toHaveValue("");
+    expect(window.localStorage.getItem("mgm.location.enabled.v1")).toBe(
+      "false",
+    );
+  });
+
+  it("keeps manual browsing available when permission is denied", async () => {
+    const user = userEvent.setup();
+    locationServiceMock.requestCurrentLocation.mockRejectedValue(
+      new LocationError(
+        "permission-denied",
+        "Location access is blocked. You can choose an origin manually or enable location in your browser settings.",
+      ),
+    );
+    render(
+      <ExploreRoutesWeb
+        routes={routes}
+        initialOrigin=""
+        initialDestination=""
+        dataSource="test"
+        notices={[]}
+        useLocalNativeState={false}
+      />,
+    );
+    await user.click(screen.getByRole("button", { name: "Use my location" }));
+    expect(await screen.findByText(/Location access is blocked/)).toBeVisible();
+    await user.type(screen.getByLabelText("Origin"), "Ratnapark");
+    expect(screen.getByLabelText("Origin")).toHaveValue("Ratnapark");
+  });
+
+  it("auto-obtains one position only for a remembered granted user", async () => {
+    window.localStorage.setItem("mgm.location.enabled.v1", "true");
+    permissionMock.getGeolocationPermissionState.mockResolvedValue("granted");
+    locationServiceMock.requestCurrentLocation.mockResolvedValue({
+      coordinates: [85.32, 27.68],
+      accuracyMeters: 30,
+      altitudeMeters: null,
+      altitudeAccuracyMeters: null,
+      headingDegrees: null,
+      speedMetersPerSecond: null,
+      capturedAt: 1,
+    });
+    render(
+      <ExploreRoutesWeb
+        routes={routes}
+        initialOrigin=""
+        initialDestination=""
+        dataSource="test"
+        notices={[]}
+        useLocalNativeState={false}
+      />,
+    );
+    await waitFor(() =>
+      expect(locationServiceMock.requestCurrentLocation).toHaveBeenCalledTimes(
+        1,
+      ),
+    );
+    expect(screen.getByLabelText("Origin")).toHaveValue("Current location");
   });
 
   it("searches origin/destination and shows the honest no-results action", async () => {

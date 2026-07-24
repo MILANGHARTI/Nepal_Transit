@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import {
   LocationSelectorWeb,
@@ -9,7 +9,10 @@ import {
 } from "@/components/maps/location-selector.web";
 import { RouteDirectionsPanel } from "@/components/maps/route-directions-panel";
 import { RouteMap } from "@/components/maps/route-map";
-import type { MapRouteOverlay } from "@/components/maps/map-types";
+import type {
+  MapCurrentLocation,
+  MapRouteOverlay,
+} from "@/components/maps/map-types";
 import { DemoDataWarning } from "@/components/ui/demo-data-warning";
 import { useNativeRouteDemo } from "@/components/providers/native-route-demo-provider.web";
 import {
@@ -31,6 +34,10 @@ import {
   type NativeRouteSort,
   type TravelMode,
 } from "@/features/native-routes/schema";
+import { getGeolocationPermissionState } from "@/features/location/geolocation-permission.web";
+import type { CurrentLocation } from "@/features/location/location-types";
+import { useCurrentLocation } from "@/features/location/use-current-location.web";
+import { useLocationPreference } from "@/features/location/use-location-preference.web";
 
 import { DiscoveryRouteCardWeb } from "./discovery-route-card.web";
 
@@ -52,6 +59,20 @@ function routeOverlay(
     path: roadGuidance?.path ?? null,
     pathSource: roadGuidance?.provider ?? null,
     isCommunityRoute: route.kind === "native",
+  };
+}
+
+function mapCurrentLocation(
+  location: CurrentLocation | null,
+): MapCurrentLocation | null {
+  if (!location) return null;
+  return {
+    coordinates: location.coordinates,
+    accuracyMeters: location.accuracyMeters,
+    headingDegrees: location.headingDegrees,
+    capturedAt: location.capturedAt,
+    lowAccuracy: location.accuracyMeters > 100,
+    label: "You are here",
   };
 }
 
@@ -134,13 +155,63 @@ export function ExploreRoutesWeb({
   const [destination, setDestination] = useState<SelectedLocation>(() =>
     selectedForLabel(initialDestination),
   );
+  const currentLocation = useCurrentLocation();
+  const locationPreference = useLocationPreference();
+  const [followCurrentLocation, setFollowCurrentLocation] = useState(false);
+  const autoLocationAttemptedRef = useRef(false);
+
+  const applyLocationAsOrigin = useCallback((location: CurrentLocation) => {
+    setOrigin({
+      label: "Current location",
+      placeId: null,
+      coordinates: location.coordinates,
+    });
+    setFollowCurrentLocation(true);
+  }, []);
+
+  useEffect(() => {
+    if (!locationPreference.enabled || autoLocationAttemptedRef.current) return;
+    autoLocationAttemptedRef.current = true;
+    let active = true;
+    void getGeolocationPermissionState().then(async (permission) => {
+      if (!active || permission !== "granted") return;
+      const location = await currentLocation.request();
+      if (active && location) applyLocationAsOrigin(location);
+    });
+    return () => {
+      active = false;
+    };
+  }, [applyLocationAsOrigin, currentLocation, locationPreference.enabled]);
+
+  const requestLocation = useCallback(async () => {
+    const location = await currentLocation.request();
+    if (!location) return;
+    locationPreference.enable();
+    applyLocationAsOrigin(location);
+  }, [applyLocationAsOrigin, currentLocation, locationPreference]);
+
+  const stopUsingLocation = useCallback(() => {
+    locationPreference.disable();
+    currentLocation.clear();
+    setOrigin(emptyLocation);
+    setFollowCurrentLocation(false);
+  }, [currentLocation, locationPreference]);
+
+  const chooseManualOrigin = useCallback(
+    (value: SelectedLocation) => {
+      currentLocation.clear();
+      setFollowCurrentLocation(false);
+      setOrigin(value);
+    },
+    [currentLocation],
+  );
   const [travelMode, setTravelMode] = useState<TravelMode | "all">("all");
   const [guidanceMode, setGuidanceMode] = useState<RoutingTravelMode>("car");
   const [sort, setSort] = useState<NativeRouteSort>("most-trusted");
   const ranked = useMemo(
     () =>
       rankDiscoverableRoutes(availableRoutes, {
-        origin: origin.label,
+        origin: origin.label === "Current location" ? "" : origin.label,
         destination: destination.label,
         travelMode,
         sort,
@@ -223,7 +294,7 @@ export function ExploreRoutesWeb({
                 value={origin}
                 options={locationOptions}
                 placeholder="e.g. Ratnapark"
-                onChange={setOrigin}
+                onChange={chooseManualOrigin}
               />
               <LocationSelectorWeb
                 label="Destination"
@@ -233,6 +304,87 @@ export function ExploreRoutesWeb({
                 placeholder="e.g. Koteshwor"
                 onChange={setDestination}
               />
+            </div>
+
+            <div className="mt-4 rounded-xl border border-blue-200 bg-blue-50 p-4">
+              <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+                <div>
+                  <h2 className="font-black">Find routes from where you are</h2>
+                  <p className="mt-1 max-w-2xl text-sm leading-6 text-[var(--ink-soft)]">
+                    Allow MGM to use your location while this page is open. MGM
+                    does not save your movement history.
+                  </p>
+                </div>
+                {currentLocation.status !== "ready" ? (
+                  <button
+                    type="button"
+                    disabled={currentLocation.status === "loading"}
+                    onClick={() => void requestLocation()}
+                    className="min-h-11 shrink-0 rounded-lg bg-[var(--navy)] px-4 text-sm font-black text-white disabled:opacity-50"
+                  >
+                    {currentLocation.status === "loading"
+                      ? "Finding your location…"
+                      : "Use my location"}
+                  </button>
+                ) : null}
+              </div>
+
+              <div role="status" aria-live="polite">
+                {currentLocation.status === "ready" &&
+                currentLocation.location ? (
+                  <div className="mt-3 flex flex-wrap items-center gap-2 text-sm">
+                    <p>
+                      <strong>Current location</strong> · Accuracy:
+                      approximately{" "}
+                      {Math.round(currentLocation.location.accuracyMeters)} m
+                    </p>
+                    {currentLocation.location.accuracyMeters > 100 ? (
+                      <button
+                        type="button"
+                        onClick={() => void currentLocation.retry()}
+                        className="min-h-10 rounded-lg border border-blue-300 bg-white px-3 text-xs font-black"
+                      >
+                        Retry for better accuracy
+                      </button>
+                    ) : null}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        currentLocation.clear();
+                        setOrigin(emptyLocation);
+                        setFollowCurrentLocation(false);
+                      }}
+                      className="min-h-10 rounded-lg border border-blue-300 bg-white px-3 text-xs font-black"
+                    >
+                      Change origin
+                    </button>
+                    <button
+                      type="button"
+                      onClick={stopUsingLocation}
+                      className="min-h-10 rounded-lg border border-blue-300 bg-white px-3 text-xs font-black"
+                    >
+                      Stop using my location
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        locationPreference.forget();
+                        currentLocation.clear();
+                        setOrigin(emptyLocation);
+                        setFollowCurrentLocation(false);
+                      }}
+                      className="min-h-10 rounded-lg px-3 text-xs font-black text-[var(--crimson-dark)]"
+                    >
+                      Forget location preference
+                    </button>
+                  </div>
+                ) : null}
+                {currentLocation.error ? (
+                  <p className="mt-3 text-sm font-bold text-[var(--crimson-dark)]">
+                    {currentLocation.error}
+                  </p>
+                ) : null}
+              </div>
             </div>
 
             <fieldset className="mt-5">
@@ -298,6 +450,8 @@ export function ExploreRoutesWeb({
                   onClick={() => {
                     setOrigin(emptyLocation);
                     setDestination(emptyLocation);
+                    currentLocation.clear();
+                    setFollowCurrentLocation(false);
                   }}
                   className="text-sm font-bold text-[var(--crimson)] hover:underline"
                 >
@@ -346,7 +500,7 @@ export function ExploreRoutesWeb({
                 </p>
               </div>
               <span className="text-xs font-bold text-[var(--ink-soft)]">
-                Community overlays · not live GPS
+                Community overlays · optional foreground location
               </span>
             </div>
             <fieldset className="mb-4 rounded-xl border border-[var(--line)] bg-[var(--surface)] p-3">
@@ -378,6 +532,9 @@ export function ExploreRoutesWeb({
                 selectedRouteId={selected?.id ?? null}
                 onSelectRoute={setSelectedRouteId}
                 label="Map of matching community routes"
+                currentLocation={mapCurrentLocation(currentLocation.location)}
+                followCurrentLocation={followCurrentLocation}
+                onFollowCurrentLocationChange={setFollowCurrentLocation}
               />
             ) : (
               <div className="grid min-h-[24rem] place-items-center rounded-2xl border border-dashed border-[var(--line)] bg-[var(--surface)] p-8 text-center text-sm text-[var(--ink-soft)]">
