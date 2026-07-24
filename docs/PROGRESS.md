@@ -29,6 +29,11 @@ Status: Module 0 architecture review and baseline complete.
   `"true"`/`"false"` under `mgm.location.enabled.v1`, distinguishes disable from
   forget, fails closed on unexpected values/storage failures, and keeps
   permission state and coordinates out of storage. All 22 location tests pass.
+- Module 4 separated deduplicated one-shot acquisition from explicitly started
+  foreground watching. Cleanup invalidates stale requests/callbacks, stop and
+  unmount clear watchers, and the pure live reducer retains only latest,
+  previous, and three bounded confidence samples. All 29 location tests pass
+  with focused formatting, lint, and strict typecheck.
 
 ## Map-first Native Route guidance — 2026-07-23
 
