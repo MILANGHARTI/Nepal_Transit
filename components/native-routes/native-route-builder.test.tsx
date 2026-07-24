@@ -12,6 +12,7 @@ import { NativeRouteBuilderWeb } from "./native-route-builder.web";
 const mocks = vi.hoisted(() => ({
   push: vi.fn(),
   submit: vi.fn(() => ({ ok: true as const })),
+  requestCurrentLocation: vi.fn(),
 }));
 
 vi.mock("next/navigation", () => ({
@@ -34,6 +35,10 @@ vi.mock("@/components/wallet/wallet-provider.web", () => ({
 
 vi.mock("@/components/providers/native-route-demo-provider.web", () => ({
   useNativeRouteDemo: () => ({ submit: mocks.submit }),
+}));
+
+vi.mock("@/features/location/geolocation-service.web", () => ({
+  requestCurrentLocation: mocks.requestCurrentLocation,
 }));
 
 vi.mock("@/components/maps/route-map", () => ({
@@ -128,6 +133,84 @@ describe("Native Route builder", () => {
     await user.click(screen.getByRole("button", { name: "Continue" }));
     await user.click(screen.getByRole("button", { name: "Continue" }));
     expect(screen.getByRole("alert")).toHaveTextContent("Choose a travel mode");
+  });
+
+  it("uses one-shot location as an editable origin with a privacy warning", async () => {
+    const user = userEvent.setup();
+    mocks.requestCurrentLocation.mockResolvedValue({
+      coordinates: [85.321, 27.681],
+      accuracyMeters: 18,
+      altitudeMeters: null,
+      altitudeAccuracyMeters: null,
+      headingDegrees: null,
+      speedMetersPerSecond: null,
+      capturedAt: 1,
+    });
+    render(
+      <NativeRouteBuilderWeb
+        locationOptions={locations}
+        initialOrigin=""
+        initialDestination="Koteshwor"
+      />,
+    );
+    await user.click(
+      screen.getByRole("button", {
+        name: "Use my current location as origin",
+      }),
+    );
+    expect(mocks.requestCurrentLocation).toHaveBeenCalledTimes(1);
+    expect(screen.getByLabelText("Origin")).toHaveValue("Current location");
+    expect(screen.getByText(/Accuracy: approximately 18 m/)).toBeVisible();
+    expect(screen.getByText(/Publishing this route may reveal/)).toBeVisible();
+
+    await user.clear(screen.getByLabelText("Origin"));
+    await user.type(screen.getByLabelText("Origin"), "Public bus stop");
+    expect(screen.queryByText(/Publishing this route may reveal/)).toBeNull();
+  });
+
+  it("requires publication acknowledgment while the GPS origin is unchanged", async () => {
+    const user = userEvent.setup();
+    mocks.requestCurrentLocation.mockResolvedValue({
+      coordinates: [85.321, 27.681],
+      accuracyMeters: 18,
+      altitudeMeters: null,
+      altitudeAccuracyMeters: null,
+      headingDegrees: null,
+      speedMetersPerSecond: null,
+      capturedAt: 1,
+    });
+    render(
+      <NativeRouteBuilderWeb
+        locationOptions={locations}
+        initialOrigin=""
+        initialDestination="Koteshwor"
+      />,
+    );
+    await user.click(
+      screen.getByRole("button", {
+        name: "Use my current location as origin",
+      }),
+    );
+    await reachRouteStep(user);
+    await user.click(screen.getByRole("button", { name: "Continue" }));
+    await user.type(
+      screen.getByLabelText("Estimated duration (minutes)"),
+      "25",
+    );
+    await user.click(
+      screen.getByRole("button", { name: "Review Native Route" }),
+    );
+    const publish = screen.getByRole("button", {
+      name: "Add to local demonstration",
+    });
+    await user.click(screen.getByLabelText(/I reviewed the ordered points/));
+    expect(publish).toBeDisabled();
+    await user.click(
+      screen.getByLabelText(
+        /I understand that this origin point will become part of the public community route/,
+      ),
+    );
+    expect(publish).toBeEnabled();
   });
 
   it("selects, labels, confirms, and cancels endpoints on the shared map", async () => {

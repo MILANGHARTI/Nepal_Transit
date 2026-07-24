@@ -100,6 +100,8 @@ export function NativeRouteBuilderWeb({
   const [description, setDescription] = useState("");
   const [review, setReview] = useState<NativeRoutePayload | null>(null);
   const [confirmed, setConfirmed] = useState(false);
+  const [originFromGeolocation, setOriginFromGeolocation] = useState(false);
+  const [originPrivacyConfirmed, setOriginPrivacyConfirmed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -202,6 +204,8 @@ export function NativeRouteBuilderWeb({
         ),
       );
       if (pointId === "native-origin") {
+        setOriginFromGeolocation(false);
+        setOriginPrivacyConfirmed(false);
         setOrigin((current) => ({ ...current, coordinates, placeId: null }));
       }
       if (pointId === "native-destination") {
@@ -355,7 +359,13 @@ export function NativeRouteBuilderWeb({
   };
 
   const publish = async () => {
-    if (!review || !confirmed) return;
+    if (
+      !review ||
+      !confirmed ||
+      (originFromGeolocation && !originPrivacyConfirmed)
+    ) {
+      return;
+    }
     if (!wallet.connected || !wallet.publicKey) {
       setError("Connect a compatible Solana wallet before final publication.");
       return;
@@ -482,6 +492,11 @@ export function NativeRouteBuilderWeb({
           options={locationOptions}
           onOriginChange={setOrigin}
           onDestinationChange={setDestination}
+          originFromGeolocation={originFromGeolocation}
+          onOriginSourceChange={(source) => {
+            setOriginFromGeolocation(source === "geolocation");
+            setOriginPrivacyConfirmed(false);
+          }}
         />
       ) : null}
 
@@ -733,6 +748,20 @@ export function NativeRouteBuilderWeb({
             I reviewed the ordered points and understand this begins as a
             community suggestion—not an official or verified route.
           </label>
+          {originFromGeolocation ? (
+            <label className="mt-3 flex items-start gap-3 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm font-bold text-amber-950">
+              <input
+                type="checkbox"
+                checked={originPrivacyConfirmed}
+                onChange={(event) =>
+                  setOriginPrivacyConfirmed(event.target.checked)
+                }
+                className="mt-1"
+              />
+              I understand that this origin point will become part of the public
+              community route.
+            </label>
+          ) : null}
         </div>
       ) : null}
 
@@ -776,7 +805,11 @@ export function NativeRouteBuilderWeb({
         ) : (
           <button
             type="button"
-            disabled={!confirmed || busy}
+            disabled={
+              !confirmed ||
+              busy ||
+              (originFromGeolocation && !originPrivacyConfirmed)
+            }
             onClick={() => void publish()}
             className={`${builderButtonClass} bg-[var(--crimson)] text-white`}
           >

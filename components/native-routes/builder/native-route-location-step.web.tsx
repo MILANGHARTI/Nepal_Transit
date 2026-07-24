@@ -8,6 +8,8 @@ import {
   type SelectedLocation,
 } from "@/components/maps/location-selector.web";
 import { RouteMap } from "@/components/maps/route-map";
+import { useCurrentLocation } from "@/features/location/use-current-location.web";
+import { useLocationPreference } from "@/features/location/use-location-preference.web";
 
 import { builderInputClass } from "./native-route-builder-state";
 
@@ -84,16 +86,30 @@ export function NativeRouteLocationStepWeb({
   options,
   onOriginChange,
   onDestinationChange,
+  originFromGeolocation,
+  onOriginSourceChange,
 }: {
   origin: SelectedLocation;
   destination: SelectedLocation;
   options: LocationOption[];
   onOriginChange(value: SelectedLocation): void;
   onDestinationChange(value: SelectedLocation): void;
+  originFromGeolocation: boolean;
+  onOriginSourceChange(source: "geolocation" | "other"): void;
 }) {
   const [selectionMode, setSelectionMode] = useState<SelectionMode>(null);
   const [selectionSnapshot, setSelectionSnapshot] =
     useState<SelectedLocation | null>(null);
+  const currentLocation = useCurrentLocation();
+  const locationPreference = useLocationPreference();
+
+  const updateOrigin = (
+    value: SelectedLocation,
+    source: "geolocation" | "other" = "other",
+  ) => {
+    onOriginSourceChange(source);
+    onOriginChange(value);
+  };
 
   const mapPoints = useMemo(
     () =>
@@ -132,7 +148,7 @@ export function NativeRouteLocationStepWeb({
 
   const setSelectedCoordinate = (coordinates: [number, number]) => {
     if (selectionMode === "origin") {
-      onOriginChange({ ...origin, coordinates, placeId: null });
+      updateOrigin({ ...origin, coordinates, placeId: null });
     }
     if (selectionMode === "destination") {
       onDestinationChange({ ...destination, coordinates, placeId: null });
@@ -168,8 +184,53 @@ export function NativeRouteLocationStepWeb({
             options={options}
             placeholder="Search or enter an origin label"
             preserveCoordinatesOnLabelEdit
-            onChange={onOriginChange}
+            onChange={updateOrigin}
           />
+          <button
+            type="button"
+            disabled={currentLocation.status === "loading"}
+            onClick={async () => {
+              const location = await currentLocation.request();
+              if (!location) return;
+              locationPreference.enable();
+              updateOrigin(
+                {
+                  label: "Current location",
+                  placeId: null,
+                  coordinates: location.coordinates,
+                },
+                "geolocation",
+              );
+            }}
+            className="mt-3 min-h-11 w-full rounded-lg bg-[var(--navy)] px-4 text-sm font-black text-white disabled:opacity-50"
+          >
+            {currentLocation.status === "loading"
+              ? "Finding current location…"
+              : "Use my current location as origin"}
+          </button>
+          {currentLocation.location || currentLocation.error ? (
+            <div role="status" aria-live="polite">
+              {currentLocation.location ? (
+                <p className="mt-2 text-xs font-bold text-[var(--ink-soft)]">
+                  Accuracy: approximately{" "}
+                  {Math.round(currentLocation.location.accuracyMeters)} m. You
+                  can rename or move this origin.
+                </p>
+              ) : null}
+              {currentLocation.error ? (
+                <p className="mt-2 text-xs font-bold text-[var(--crimson-dark)]">
+                  {currentLocation.error}
+                </p>
+              ) : null}
+            </div>
+          ) : null}
+          {originFromGeolocation ? (
+            <div className="mt-3 rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs leading-5 text-amber-950">
+              <strong>Privacy review:</strong> Publishing this route may reveal
+              this exact origin point. Move it to a public stop, road, or
+              landmark before publishing.
+            </div>
+          ) : null}
           <button
             type="button"
             aria-pressed={selectionMode === "origin"}
@@ -181,7 +242,7 @@ export function NativeRouteLocationStepWeb({
           <ManualCoordinates
             label="Origin"
             value={origin}
-            onChange={onOriginChange}
+            onChange={updateOrigin}
           />
         </div>
         <div>
@@ -242,7 +303,7 @@ export function NativeRouteLocationStepWeb({
               : {})}
             onMovePoint={(pointId, coordinate) => {
               if (pointId === "native-origin") {
-                onOriginChange({
+                updateOrigin({
                   ...origin,
                   coordinates: coordinate,
                   placeId: null,

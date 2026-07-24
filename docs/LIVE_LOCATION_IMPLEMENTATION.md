@@ -15,6 +15,12 @@ is already granted), uses the result as the in-memory origin, and retains the
 manual-origin fallback. Stop and Forget clear the position from application
 memory; only the boolean choice is persisted.
 
+Contribute now offers a one-shot “Use my current location as origin” shortcut.
+That point stays editable and temporary in the builder. If it remains directly
+derived from geolocation at review, the contributor must separately acknowledge
+that deliberate publication will make the origin part of the public community
+route. Contribute never starts a foreground watch.
+
 ## Product boundary
 
 Live location is temporary user context—not route data, verification data, or

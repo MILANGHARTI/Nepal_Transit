@@ -44,6 +44,11 @@ Status: Module 0 architecture review and baseline complete.
   Stop and Forget controls, safe remembered-granted auto-acquisition, denial
   recovery, and current-location map wiring. A `prompt` state never causes an
   automatic browser request; 37 focused Explore/location tests pass.
+- Module 7 added a one-shot-only Native Route origin shortcut with accuracy
+  feedback, editable/renameable origin behavior, a public-origin privacy
+  warning, and an additional review acknowledgment while the raw location
+  remains unchanged. No watch or wallet signature is used for selection; all 38
+  focused builder/location tests pass.
 
 ## Map-first Native Route guidance — 2026-07-23
 
