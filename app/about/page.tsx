@@ -97,7 +97,7 @@ export default function AboutPage() {
           {[
             "MGM is not an official transportation authority.",
             "Wallets are pseudonymous, not fully anonymous.",
-            "The map is not live GPS tracking and MGM collects no personal travel history.",
+            "Foreground location is optional and temporary; MGM does not run background tracking or collect movement history.",
             "Demonstration routes are not authoritative travel advice.",
             "Community popularity never replaces independent verification.",
             "Adding or moving a waypoint is free and never requests a wallet signature.",

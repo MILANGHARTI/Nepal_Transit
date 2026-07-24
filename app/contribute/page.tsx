@@ -96,9 +96,10 @@ export default async function ContributePage({
             <strong className="text-[var(--ink)]">
               Pseudonymous wallet identity.
             </strong>{" "}
-            MGM asks for no name, email, phone, password, government ID, live
-            GPS, or personal travel history. Wallet activity is public on
-            Solana.
+            MGM asks for no name, email, phone, password, government ID, or
+            personal travel history. The optional one-shot origin shortcut stays
+            temporary until you deliberately publish that point as route data.
+            Wallet activity is public on Solana.
           </div>
         </div>
 

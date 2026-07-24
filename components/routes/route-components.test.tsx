@@ -8,6 +8,7 @@ import { DemoDataWarning } from "@/components/ui/demo-data-warning";
 import { demoRoutes } from "@/features/routes/fixtures";
 
 import { RouteCard } from "./route-card";
+import { RouteDirectionsPanel } from "../maps/route-directions-panel";
 import { StopList } from "./stop-list";
 
 describe("public route components", () => {
@@ -38,5 +39,27 @@ describe("public route components", () => {
     expect(
       screen.getByText(/not an official transportation authority/),
     ).toBeInTheDocument();
+  });
+
+  it("keeps detailed road directions keyboard-collapsible", () => {
+    const guidedRoute = demoRoutes.find(
+      (candidate) => candidate.id === "satdobato-kings-college",
+    );
+    expect(guidedRoute?.roadGuidance).toBeTruthy();
+    render(
+      <RouteDirectionsPanel
+        origin={guidedRoute!.origin}
+        destination={guidedRoute!.destination}
+        mode="car"
+        routing={{
+          status: "ready",
+          path: guidedRoute!.roadGuidance!,
+          message: "Guidance ready.",
+        }}
+      />,
+    );
+    const summary = screen.getByText("Ordered directions");
+    expect(summary.tagName).toBe("SUMMARY");
+    expect(summary.closest("details")).toHaveAttribute("open");
   });
 });

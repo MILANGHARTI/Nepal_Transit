@@ -70,6 +70,21 @@ construction. The explicit Native Route publication flow remains the only
 reviewed exception where an editable origin can deliberately become public
 route data.
 
+## Accessibility and responsive verification
+
+Location actions are semantic buttons with at least 44 px height, permission
+and accuracy updates use polite status regions, the current marker says “You are
+here,” guidance phase/next point are available as text, and off-route choices
+are explicit labels rather than color-only controls. Ordered provider directions
+use a keyboard-collapsible `details` control.
+
+Rendered local checks covered Explore and Contribute at 375, 768, 1024, and
+1440 px. No horizontal document overflow, overflowing main control, or
+out-of-viewport Native Route builder was detected. The location actions remained
+44 px high, the privacy panel and collapsible directions remained present, and
+the browser console reported no errors or warnings. These checks did not grant
+real browser location permission or prove real-device GPS behavior.
+
 ## Product boundary
 
 Live location is temporary user context—not route data, verification data, or

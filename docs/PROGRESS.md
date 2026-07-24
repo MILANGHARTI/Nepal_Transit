@@ -93,6 +93,12 @@ Status: Module 0 architecture review and baseline complete.
   sessionStorage, IndexedDB, coordinate URLs, analytics/logging, Supabase, or
   Solana calls. The routing-provider disclosure is visible beside foreground
   controls; 42 focused privacy, location, and Explore tests pass.
+- Module 15 added a 44 px current-location map target, 44 px location controls,
+  loading announcements, and keyboard-collapsible ordered directions. Rendered
+  Explore and Contribute checks at 375, 768, 1024, and 1440 px found no
+  horizontal overflow, out-of-viewport builder/control bounds, or browser
+  console errors; privacy text and collapsible guidance were present at every
+  width. Real permission/GPS behavior was not exercised.
 
 ## Map-first Native Route guidance — 2026-07-23
 

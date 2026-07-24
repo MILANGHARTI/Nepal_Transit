@@ -455,6 +455,11 @@ export function ExploreRoutesWeb({
               </div>
 
               <div role="status" aria-live="polite">
+                {currentLocation.status === "loading" ? (
+                  <p className="mt-3 text-sm font-bold text-[var(--navy)]">
+                    Requesting your current location…
+                  </p>
+                ) : null}
                 {currentLocation.status === "ready" &&
                 currentLocation.location ? (
                   <div className="mt-3 flex flex-wrap items-center gap-2 text-sm">
@@ -467,7 +472,7 @@ export function ExploreRoutesWeb({
                       <button
                         type="button"
                         onClick={() => void currentLocation.retry()}
-                        className="min-h-10 rounded-lg border border-blue-300 bg-white px-3 text-xs font-black"
+                        className="min-h-11 rounded-lg border border-blue-300 bg-white px-3 text-xs font-black"
                       >
                         Retry for better accuracy
                       </button>
@@ -480,14 +485,14 @@ export function ExploreRoutesWeb({
                         setOrigin(emptyLocation);
                         setFollowCurrentLocation(false);
                       }}
-                      className="min-h-10 rounded-lg border border-blue-300 bg-white px-3 text-xs font-black"
+                      className="min-h-11 rounded-lg border border-blue-300 bg-white px-3 text-xs font-black"
                     >
                       Change origin
                     </button>
                     <button
                       type="button"
                       onClick={stopUsingLocation}
-                      className="min-h-10 rounded-lg border border-blue-300 bg-white px-3 text-xs font-black"
+                      className="min-h-11 rounded-lg border border-blue-300 bg-white px-3 text-xs font-black"
                     >
                       Stop using my location
                     </button>
@@ -500,7 +505,7 @@ export function ExploreRoutesWeb({
                         setOrigin(emptyLocation);
                         setFollowCurrentLocation(false);
                       }}
-                      className="min-h-10 rounded-lg px-3 text-xs font-black text-[var(--crimson-dark)]"
+                      className="min-h-11 rounded-lg px-3 text-xs font-black text-[var(--crimson-dark)]"
                     >
                       Forget location preference
                     </button>

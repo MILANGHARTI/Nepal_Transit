@@ -99,30 +99,37 @@ export function RouteDirectionsPanel({
             </div>
           </dl>
 
-          <h4 className="mt-5 text-sm font-black">Ordered directions</h4>
-          {steps.length > 0 ? (
-            <ol className="mt-3 grid gap-3 text-sm">
-              {steps.map((step, index) => (
-                <li key={step.id} className="flex gap-3">
-                  <span className="grid size-7 shrink-0 place-items-center rounded-full bg-[var(--navy)] text-xs font-black text-white">
-                    {index + 1}
-                  </span>
-                  <span>
-                    <span className="font-bold">{step.instruction}</span>
-                    {step.distanceMeters > 0 ? (
-                      <span className="mt-1 block text-xs text-[var(--ink-soft)]">
-                        {distanceLabel(step.distanceMeters)}
-                      </span>
-                    ) : null}
-                  </span>
-                </li>
-              ))}
-            </ol>
-          ) : (
-            <p className="mt-3 text-sm text-[var(--ink-soft)]">
-              The provider returned a road path without readable steps.
-            </p>
-          )}
+          <details
+            open
+            className="mt-5 rounded-lg border border-[var(--line)] p-3"
+          >
+            <summary className="min-h-11 cursor-pointer py-2 text-sm font-black">
+              Ordered directions
+            </summary>
+            {steps.length > 0 ? (
+              <ol className="mt-3 grid gap-3 text-sm">
+                {steps.map((step, index) => (
+                  <li key={step.id} className="flex gap-3">
+                    <span className="grid size-7 shrink-0 place-items-center rounded-full bg-[var(--navy)] text-xs font-black text-white">
+                      {index + 1}
+                    </span>
+                    <span>
+                      <span className="font-bold">{step.instruction}</span>
+                      {step.distanceMeters > 0 ? (
+                        <span className="mt-1 block text-xs text-[var(--ink-soft)]">
+                          {distanceLabel(step.distanceMeters)}
+                        </span>
+                      ) : null}
+                    </span>
+                  </li>
+                ))}
+              </ol>
+            ) : (
+              <p className="mt-3 text-sm text-[var(--ink-soft)]">
+                The provider returned a road path without readable steps.
+              </p>
+            )}
+          </details>
 
           {path.warnings.length > 0 ? (
             <div className="mt-5 rounded-lg bg-[var(--amber-soft)] p-3 text-xs leading-5 text-amber-950">
