@@ -16,6 +16,16 @@ export interface MapRouteOverlay {
   path?: MapCoordinate[] | null;
   pathSource?: "google" | "osrm" | "fixture-osrm" | null;
   isCommunityRoute?: boolean;
+  role?: "community-route" | "access-leg" | "rejoin-leg";
+}
+
+export interface MapCurrentLocation {
+  coordinates: MapCoordinate;
+  accuracyMeters: number;
+  headingDegrees: number | null;
+  capturedAt: number;
+  lowAccuracy: boolean;
+  label: "You are here";
 }
 
 export interface RouteMapProps {
@@ -29,4 +39,9 @@ export interface RouteMapProps {
   editable?: boolean;
   onAddPoint?(coordinate: MapCoordinate): void;
   onMovePoint?(pointId: string, coordinate: MapCoordinate): void;
+  currentLocation?: MapCurrentLocation | null;
+  followCurrentLocation?: boolean;
+  showAccuracy?: boolean;
+  recenterRequestId?: number;
+  onFollowCurrentLocationChange?(following: boolean): void;
 }

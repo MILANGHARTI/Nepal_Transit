@@ -34,6 +34,11 @@ Status: Module 0 architecture review and baseline complete.
   unmount clear watchers, and the pure live reducer retains only latest,
   previous, and three bounded confidence samples. All 29 location tests pass
   with focused formatting, lint, and strict typecheck.
+- Module 5 added a separate `MapCurrentLocation` input, distinct accessible
+  “You are here” marker, accuracy text, Recenter/follow controls, low-accuracy
+  styling, and manual-pan follow cancellation. A focused MapLibre lifecycle test
+  proves GPS rerenders move the dedicated marker without reconstructing the map
+  or community-route markers; all 8 map tests pass.
 
 ## Map-first Native Route guidance — 2026-07-23
 

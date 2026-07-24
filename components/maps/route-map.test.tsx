@@ -47,4 +47,28 @@ describe("free route map provider", () => {
     expect(screen.getByText("Road guidance unavailable")).toBeVisible();
     expect(screen.getByText("maplibre route map")).toBeVisible();
   });
+
+  it("renders accessible current-location accuracy and recenter controls", () => {
+    render(
+      <RouteMapWeb
+        routes={[...routes]}
+        label="Test map"
+        currentLocation={{
+          coordinates: [85.32, 27.68],
+          accuracyMeters: 24,
+          headingDegrees: null,
+          capturedAt: 1,
+          lowAccuracy: false,
+          label: "You are here",
+        }}
+      />,
+    );
+    expect(screen.getByText("You are here")).toBeVisible();
+    expect(screen.getByText(/Accuracy: approximately 24 m/)).toBeVisible();
+    expect(
+      screen.getByRole("button", {
+        name: "Recenter map on your current location",
+      }),
+    ).toBeVisible();
+  });
 });

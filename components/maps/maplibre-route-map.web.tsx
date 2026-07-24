@@ -80,8 +80,21 @@ export function MapLibreRouteMapWeb({
   editable = false,
   onAddPoint,
   onMovePoint,
+  currentLocation,
+  followCurrentLocation = false,
+  showAccuracy = true,
+  recenterRequestId,
+  onFollowCurrentLocationChange,
 }: RouteMapProps) {
   const containerRef = useRef<HTMLDivElement>(null);
+  const mapRef = useRef<maplibregl.Map | null>(null);
+  const currentLocationMarkerRef = useRef<maplibregl.Marker | null>(null);
+  const currentLocationElementRef = useRef<HTMLButtonElement | null>(null);
+  const followChangeRef = useRef(onFollowCurrentLocationChange);
+
+  useEffect(() => {
+    followChangeRef.current = onFollowCurrentLocationChange;
+  }, [onFollowCurrentLocationChange]);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -112,6 +125,7 @@ export function MapLibreRouteMapWeb({
       container.append(message);
       return;
     }
+    mapRef.current = map;
 
     map.addControl(
       new maplibregl.NavigationControl({ showCompass: false }),
@@ -243,9 +257,16 @@ export function MapLibreRouteMapWeb({
         onAddPoint([event.lngLat.lng, event.lngLat.lat]);
       });
     }
+    map.on("dragstart", () => {
+      followChangeRef.current?.(false);
+    });
 
     return () => {
+      currentLocationMarkerRef.current?.remove();
+      currentLocationMarkerRef.current = null;
+      currentLocationElementRef.current = null;
       markers.forEach((marker) => marker.remove());
+      mapRef.current = null;
       map.remove();
     };
   }, [
@@ -257,6 +278,61 @@ export function MapLibreRouteMapWeb({
     routes,
     selectedRouteId,
   ]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    if (!currentLocation) {
+      currentLocationMarkerRef.current?.remove();
+      currentLocationMarkerRef.current = null;
+      currentLocationElementRef.current = null;
+      return;
+    }
+
+    let element = currentLocationElementRef.current;
+    if (!element) {
+      element = document.createElement("button");
+      element.type = "button";
+      element.className = "route-map-current-location";
+      element.setAttribute("aria-label", "You are here");
+      currentLocationElementRef.current = element;
+      currentLocationMarkerRef.current = new maplibregl.Marker({ element })
+        .setPopup(new maplibregl.Popup({ offset: 16 }).setText("You are here"))
+        .setLngLat(currentLocation.coordinates)
+        .addTo(map);
+    }
+
+    element.classList.toggle(
+      "route-map-current-location--low-accuracy",
+      currentLocation.lowAccuracy,
+    );
+    element.setAttribute(
+      "title",
+      showAccuracy
+        ? `You are here · accuracy approximately ${Math.round(currentLocation.accuracyMeters)} m`
+        : "You are here",
+    );
+    currentLocationMarkerRef.current?.setLngLat(currentLocation.coordinates);
+
+    if (followCurrentLocation) {
+      map.easeTo({
+        center: currentLocation.coordinates,
+        duration: 500,
+        essential: true,
+      });
+    }
+  }, [currentLocation, followCurrentLocation, showAccuracy]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !currentLocation || recenterRequestId === undefined) return;
+    map.easeTo({
+      center: currentLocation.coordinates,
+      zoom: Math.max(map.getZoom(), 15),
+      duration: 500,
+      essential: true,
+    });
+  }, [currentLocation, recenterRequestId]);
 
   return (
     <div

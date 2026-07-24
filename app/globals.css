@@ -204,6 +204,34 @@ a {
   border-width: 4px;
 }
 
+.route-map-current-location {
+  display: grid;
+  width: 1.25rem;
+  height: 1.25rem;
+  place-items: center;
+  border: 3px solid white;
+  border-radius: 999px;
+  background: #176bda;
+  box-shadow:
+    0 0 0 0.35rem rgb(23 107 218 / 24%),
+    0 3px 12px rgb(16 35 63 / 32%);
+  cursor: pointer;
+}
+
+.route-map-current-location::after {
+  width: 0.3rem;
+  height: 0.3rem;
+  border-radius: 999px;
+  background: white;
+  content: "";
+}
+
+.route-map-current-location--low-accuracy {
+  box-shadow:
+    0 0 0 0.55rem rgb(23 107 218 / 16%),
+    0 3px 12px rgb(16 35 63 / 32%);
+}
+
 .maplibregl-map {
   font-family: inherit;
 }

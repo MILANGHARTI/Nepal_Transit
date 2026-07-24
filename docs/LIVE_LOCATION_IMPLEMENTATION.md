@@ -6,7 +6,9 @@ Modules 0–4 record the reviewed architecture, add the browser-independent
 location domain, isolate Geolocation/Permissions API access behind tested
 SSR-safe browser services, and implement the boolean-only remembered-choice
 hook plus separate one-shot and bounded foreground-watch state hooks. Product UI
-behavior is not implemented yet.
+behavior is not implemented yet. The shared map now accepts a separate current
+location marker that updates without entering route points or reconstructing the
+map on each coordinate.
 
 ## Product boundary
 
