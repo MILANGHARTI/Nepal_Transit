@@ -73,6 +73,13 @@ Status: Module 0 architecture review and baseline complete.
   Existing routing debounce, abort, stale-response identity, previous-valid-path
   retention, and bounded cache remain authoritative. All 21 focused navigation,
   Explore, and routing tests pass.
+- Module 12 added pure ordered-point progress with a 35 m base threshold,
+  accuracy-aware reach distance, rejection of readings worse than 120 m, and a
+  strict maximum of one point advancement per captured reading. Guidance now
+  reports distance and contributor notes for the next important point, changes
+  from route-start to community-route phase, and stops the watcher at
+  destination completion. All 45 focused navigation, Explore, and Native Route
+  tests pass.
 
 ## Map-first Native Route guidance — 2026-07-23
 

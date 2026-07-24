@@ -45,6 +45,12 @@ selected route changes, or when the user explicitly asks to update. The existing
 routing hook continues to debounce, cancel, ignore stale responses, reuse its
 small cache, and keep a previous valid temporary path visible while refreshing.
 
+Progress follows the selected route's ordered contributor points. Each accepted
+GPS reading may advance at most one point. The reach threshold is the greater of
+35 m and 1.25 times reported accuracy, while readings worse than 120 m cannot
+advance progress. The text UI reports the next point, distance, and contributor
+note; destination completion stops foreground watching.
+
 ## Product boundary
 
 Live location is temporary user context—not route data, verification data, or

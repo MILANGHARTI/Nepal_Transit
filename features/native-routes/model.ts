@@ -95,6 +95,7 @@ export interface DiscoverableRoute {
     coordinates: NativeRouteCoordinate;
     behavior?: "pass-through" | "stop";
     kind?: "origin" | "destination" | "waypoint" | "public-stop";
+    guidanceNote?: string | null;
   }>;
   isDemo: boolean;
 }

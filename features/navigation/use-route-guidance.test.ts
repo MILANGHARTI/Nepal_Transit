@@ -46,7 +46,7 @@ describe("useRouteGuidance", () => {
 
   it("does not watch on render and starts only from explicit action", () => {
     const { result } = renderHook(() =>
-      useRouteGuidance({ initialLocation, routeId: "route-a" }),
+      useRouteGuidance({ initialLocation, routeId: "route-a", points: [] }),
     );
     expect(liveMock.start).not.toHaveBeenCalled();
     act(() => result.current.start());
@@ -56,7 +56,7 @@ describe("useRouteGuidance", () => {
 
   it("stops the foreground watcher and resets guidance", () => {
     const { result } = renderHook(() =>
-      useRouteGuidance({ initialLocation, routeId: "route-a" }),
+      useRouteGuidance({ initialLocation, routeId: "route-a", points: [] }),
     );
     act(() => result.current.start());
     act(() => result.current.stop());

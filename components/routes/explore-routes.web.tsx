@@ -241,26 +241,6 @@ export function ExploreRoutesWeb({
     ranked.find((entry) => entry.route.id === selectedRouteId)?.route ??
     ranked[0]?.route ??
     null;
-  const guidance = useRouteGuidance({
-    initialLocation: currentLocation.location,
-    routeId: selected?.id ?? "no-selected-route",
-  });
-  const stopUsingLocation = useCallback(() => {
-    guidance.stop();
-    locationPreference.disable();
-    currentLocation.clear();
-    setOrigin(emptyLocation);
-    setFollowCurrentLocation(false);
-  }, [currentLocation, guidance, locationPreference]);
-  const chooseManualOrigin = useCallback(
-    (value: SelectedLocation) => {
-      guidance.stop();
-      currentLocation.clear();
-      setFollowCurrentLocation(false);
-      setOrigin(value);
-    },
-    [currentLocation, guidance],
-  );
   const routingPoints = useMemo(
     () =>
       selected?.points.map((point, index, points) => ({
@@ -280,6 +260,27 @@ export function ExploreRoutesWeb({
               : "waypoint"),
       })) ?? [],
     [selected],
+  );
+  const guidance = useRouteGuidance({
+    initialLocation: currentLocation.location,
+    routeId: selected?.id ?? "no-selected-route",
+    points: routingPoints,
+  });
+  const stopUsingLocation = useCallback(() => {
+    guidance.stop();
+    locationPreference.disable();
+    currentLocation.clear();
+    setOrigin(emptyLocation);
+    setFollowCurrentLocation(false);
+  }, [currentLocation, guidance, locationPreference]);
+  const chooseManualOrigin = useCallback(
+    (value: SelectedLocation) => {
+      guidance.stop();
+      currentLocation.clear();
+      setFollowCurrentLocation(false);
+      setOrigin(value);
+    },
+    [currentLocation, guidance],
   );
   const routing = useRoadRouting({
     routeId: selected?.id ?? "no-selected-route",
@@ -635,7 +636,22 @@ export function ExploreRoutesWeb({
                           Next:{" "}
                           {selected.points[guidance.nextPointIndex]?.label ??
                             selected.destination}
+                          {guidance.distanceToNextMeters !== null
+                            ? ` · ${formatLocationDistance(
+                                guidance.distanceToNextMeters,
+                              )}`
+                            : ""}
                         </p>
+                        {selected.points[guidance.nextPointIndex]
+                          ?.guidanceNote ? (
+                          <p className="mt-2 text-xs font-bold text-[var(--navy)]">
+                            Contributor guidance:{" "}
+                            {
+                              selected.points[guidance.nextPointIndex]
+                                ?.guidanceNote
+                            }
+                          </p>
+                        ) : null}
                       </div>
                       <div className="flex flex-wrap gap-2">
                         {guidance.phase === "idle" ||
