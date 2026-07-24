@@ -39,6 +39,7 @@ import type { CurrentLocation } from "@/features/location/location-types";
 import { formatLocationDistance } from "@/features/location/location-distance";
 import { useCurrentLocation } from "@/features/location/use-current-location.web";
 import { useLocationPreference } from "@/features/location/use-location-preference.web";
+import { useRouteGuidance } from "@/features/navigation/use-route-guidance.web";
 
 import { DiscoveryRouteCardWeb } from "./discovery-route-card.web";
 
@@ -173,6 +174,7 @@ export function ExploreRoutesWeb({
     selectedForLabel(initialDestination),
   );
   const currentLocation = useCurrentLocation();
+  const guidance = useRouteGuidance(currentLocation.location);
   const locationPreference = useLocationPreference();
   const [followCurrentLocation, setFollowCurrentLocation] = useState(false);
   const autoLocationAttemptedRef = useRef(false);
@@ -208,19 +210,21 @@ export function ExploreRoutesWeb({
   }, [applyLocationAsOrigin, currentLocation, locationPreference]);
 
   const stopUsingLocation = useCallback(() => {
+    guidance.stop();
     locationPreference.disable();
     currentLocation.clear();
     setOrigin(emptyLocation);
     setFollowCurrentLocation(false);
-  }, [currentLocation, locationPreference]);
+  }, [currentLocation, guidance, locationPreference]);
 
   const chooseManualOrigin = useCallback(
     (value: SelectedLocation) => {
+      guidance.stop();
       currentLocation.clear();
       setFollowCurrentLocation(false);
       setOrigin(value);
     },
-    [currentLocation],
+    [currentLocation, guidance],
   );
   const [travelMode, setTravelMode] = useState<TravelMode | "all">("all");
   const [guidanceMode, setGuidanceMode] = useState<RoutingTravelMode>("car");
@@ -282,7 +286,7 @@ export function ExploreRoutesWeb({
     storedPath: selected?.roadGuidance ?? null,
   });
   const accessPoints = useMemo(() => {
-    const location = currentLocation.location;
+    const location = guidance.latestLocation;
     const routeStart = selected?.points[0];
     if (!location || !routeStart) return [];
     return [
@@ -303,7 +307,7 @@ export function ExploreRoutesWeb({
         kind: "destination" as const,
       },
     ];
-  }, [currentLocation.location, selected]);
+  }, [guidance.latestLocation, selected]);
   const accessRouting = useRoadRouting({
     routeId: `access:${selected?.id ?? "no-selected-route"}`,
     points: accessPoints,
@@ -414,6 +418,7 @@ export function ExploreRoutesWeb({
                     <button
                       type="button"
                       onClick={() => {
+                        guidance.stop();
                         currentLocation.clear();
                         setOrigin(emptyLocation);
                         setFollowCurrentLocation(false);
@@ -432,6 +437,7 @@ export function ExploreRoutesWeb({
                     <button
                       type="button"
                       onClick={() => {
+                        guidance.stop();
                         locationPreference.forget();
                         currentLocation.clear();
                         setOrigin(emptyLocation);
@@ -514,6 +520,7 @@ export function ExploreRoutesWeb({
                   onClick={() => {
                     setOrigin(emptyLocation);
                     setDestination(emptyLocation);
+                    guidance.stop();
                     currentLocation.clear();
                     setFollowCurrentLocation(false);
                   }}
@@ -599,7 +606,7 @@ export function ExploreRoutesWeb({
                 selectedRouteId={selected?.id ?? null}
                 onSelectRoute={setSelectedRouteId}
                 label="Map of matching community routes"
-                currentLocation={mapCurrentLocation(currentLocation.location)}
+                currentLocation={mapCurrentLocation(guidance.latestLocation)}
                 followCurrentLocation={followCurrentLocation}
                 onFollowCurrentLocationChange={setFollowCurrentLocation}
               />
@@ -612,7 +619,57 @@ export function ExploreRoutesWeb({
 
             {selected ? (
               <div className="mt-4 grid gap-4">
-                {currentLocation.location && accessPoints.length === 2 ? (
+                {guidance.latestLocation ? (
+                  <section className="rounded-2xl border border-blue-200 bg-blue-50 p-4">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <div>
+                        <p className="text-xs font-black tracking-[0.08em] text-[var(--navy)] uppercase">
+                          Foreground guidance
+                        </p>
+                        <h3 className="mt-1 text-lg font-black">
+                          {guidance.message}
+                        </h3>
+                        <p className="mt-1 text-sm text-[var(--ink-soft)]">
+                          Next:{" "}
+                          {selected.points[guidance.nextPointIndex]?.label ??
+                            selected.destination}
+                        </p>
+                      </div>
+                      {guidance.phase === "idle" ||
+                      guidance.phase === "paused" ||
+                      guidance.phase === "completed" ||
+                      guidance.phase === "error" ? (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            guidance.start();
+                            setFollowCurrentLocation(true);
+                          }}
+                          className="min-h-11 rounded-lg bg-[var(--navy)] px-4 text-sm font-black text-white"
+                        >
+                          Start guidance
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            guidance.stop();
+                            setFollowCurrentLocation(false);
+                          }}
+                          className="min-h-11 rounded-lg border border-blue-300 bg-white px-4 text-sm font-black text-[var(--navy)]"
+                        >
+                          Stop guidance
+                        </button>
+                      )}
+                    </div>
+                    <p className="mt-3 text-xs leading-5 text-[var(--ink-soft)]">
+                      Tracking runs only while guidance is active and this
+                      Explore page remains open. MGM does not save movement
+                      history.
+                    </p>
+                  </section>
+                ) : null}
+                {guidance.latestLocation && accessPoints.length === 2 ? (
                   <div className="grid gap-3">
                     <RouteDirectionsPanel
                       origin="Current location"

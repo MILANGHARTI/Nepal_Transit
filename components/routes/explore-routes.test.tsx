@@ -15,6 +15,7 @@ import { ExploreRoutesWeb } from "./explore-routes.web";
 const providerMock = vi.hoisted(() => ({ routes: [] as NativeRoute[] }));
 const locationServiceMock = vi.hoisted(() => ({
   requestCurrentLocation: vi.fn(),
+  startLocationWatch: vi.fn(),
 }));
 const permissionMock = vi.hoisted(() => ({
   getGeolocationPermissionState: vi.fn(),
@@ -26,6 +27,7 @@ vi.mock("@/components/providers/native-route-demo-provider.web", () => ({
 
 vi.mock("@/features/location/geolocation-service.web", () => ({
   requestCurrentLocation: locationServiceMock.requestCurrentLocation,
+  startLocationWatch: locationServiceMock.startLocationWatch,
 }));
 
 vi.mock("@/features/location/geolocation-permission.web", () => ({
@@ -136,6 +138,7 @@ describe("Explore route interactions", () => {
   beforeEach(() => {
     providerMock.routes = [];
     locationServiceMock.requestCurrentLocation.mockReset();
+    locationServiceMock.startLocationWatch.mockReset();
     permissionMock.getGeolocationPermissionState.mockReset();
     permissionMock.getGeolocationPermissionState.mockResolvedValue("prompt");
     const values = new Map<string, string>();
@@ -262,6 +265,38 @@ describe("Explore route interactions", () => {
       ),
     );
     expect(screen.getByLabelText("Origin")).toHaveValue("Current location");
+  });
+
+  it("starts and stops foreground watching only from guidance actions", async () => {
+    const user = userEvent.setup();
+    const cleanup = vi.fn();
+    locationServiceMock.startLocationWatch.mockReturnValue(cleanup);
+    locationServiceMock.requestCurrentLocation.mockResolvedValue({
+      coordinates: [85.32, 27.68],
+      accuracyMeters: 24,
+      altitudeMeters: null,
+      altitudeAccuracyMeters: null,
+      headingDegrees: null,
+      speedMetersPerSecond: null,
+      capturedAt: 1,
+    });
+    render(
+      <ExploreRoutesWeb
+        routes={routes}
+        initialOrigin=""
+        initialDestination=""
+        dataSource="test"
+        notices={[]}
+        useLocalNativeState={false}
+      />,
+    );
+    expect(locationServiceMock.startLocationWatch).not.toHaveBeenCalled();
+    await user.click(screen.getByRole("button", { name: "Use my location" }));
+    await user.click(screen.getByRole("button", { name: "Start guidance" }));
+    expect(locationServiceMock.startLocationWatch).toHaveBeenCalledTimes(1);
+    expect(screen.getByText("Go to route start.")).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Stop guidance" }));
+    expect(cleanup).toHaveBeenCalledTimes(1);
   });
 
   it("searches origin/destination and shows the honest no-results action", async () => {

@@ -33,6 +33,12 @@ route is available, MGM retains the markers and straight-line distance but
 draws no navigation line. The UI discloses that the configured provider may
 receive the current request point and that MGM does not save it.
 
+Foreground guidance now has an explicit pure state machine and browser hook.
+The watch begins only after “Start guidance,” drives the separate current
+location marker while active, and is cleared by Stop/Pause, location
+Stop/Forget, manual-origin replacement, clear search, and component unmount.
+The selected community route is never replaced by a guidance transition.
+
 ## Product boundary
 
 Live location is temporary user context—not route data, verification data, or

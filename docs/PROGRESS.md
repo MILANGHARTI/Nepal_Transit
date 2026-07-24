@@ -61,6 +61,12 @@ Status: Module 0 architecture review and baseline complete.
   straight-line distance, and routing-provider privacy disclosure are separate
   from the unchanged community-route overlay. All 22 focused map, Explore, and
   routing tests pass.
+- Module 10 added a pure foreground-guidance state machine and a focused browser
+  hook that starts `watchPosition` only from “Start guidance,” stops it from
+  explicit Stop/Pause and unmount cleanup, and exposes a text phase/next-point
+  summary independent of the map. Explore Stop, Forget, manual-origin, and clear
+  actions also stop guidance. All 43 focused navigation, Explore, and location
+  tests pass.
 
 ## Map-first Native Route guidance — 2026-07-23
 
