@@ -16,6 +16,10 @@ Status: Module 0 architecture review and baseline complete.
 - Baseline typechecks, 117 tests, production build, and 13 browser smoke checks
   pass. Repository-wide formatting and lint retain documented pre-existing
   failures in unrelated files.
+- Module 1 added browser-independent location types, strict Zod coordinate and
+  reading validation, Haversine/proximity/movement helpers, human-readable
+  distance formatting, stable error codes, and a boolean-only preference codec.
+  Focused formatting, lint, strict typecheck, and 7 unit tests pass.
 
 ## Map-first Native Route guidance — 2026-07-23
 

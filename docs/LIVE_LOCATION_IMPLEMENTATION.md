@@ -2,8 +2,8 @@
 
 ## Status
 
-Module 0 records the reviewed architecture and baseline. No location behavior is
-implemented yet.
+Modules 0–1 record the reviewed architecture and add the browser-independent
+location domain. Browser geolocation behavior is not implemented yet.
 
 ## Product boundary
 
