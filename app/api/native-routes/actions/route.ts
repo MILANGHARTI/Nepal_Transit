@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 
 import { createSupabaseAdmin } from "@/lib/server/supabase-admin";
+import { logger } from "@/lib/server/logger";
 import { verifyNativeRouteSignedEnvelope } from "@/lib/server/wallet-signature";
 import {
   nativeRouteCommentBodySchema,
@@ -47,35 +48,84 @@ function publicComment(
   };
 }
 
-function safeActionError(error: unknown) {
+export type ActionErrorCategory =
+  | "cooldown"
+  | "validation_error"
+  | "replayed_nonce"
+  | "invalid_signature"
+  | "expired_signature"
+  | "not_found"
+  | "db_error"
+  | "unknown";
+
+export function safeActionErrorDetails(error: unknown): {
+  category: ActionErrorCategory;
+  userMessage: string;
+} {
   const message = error instanceof Error ? error.message : String(error);
   const normalized = message.toLocaleLowerCase("en");
+
   if (normalized.includes("cooldown")) {
-    return "Wait a few seconds before posting another comment.";
+    return {
+      category: "cooldown",
+      userMessage: "Wait a few seconds before posting another comment.",
+    };
   }
   if (normalized.includes("own comment")) {
-    return "A comment author cannot like their own comment.";
+    return {
+      category: "validation_error",
+      userMessage: "A comment author cannot like their own comment.",
+    };
   }
   if (normalized.includes("comment author")) {
-    return "Only the comment author can delete this comment.";
+    return {
+      category: "validation_error",
+      userMessage: "Only the comment author can delete this comment.",
+    };
   }
   if (normalized.includes("native_route_reports")) {
-    return "This wallet has already reported this comment.";
+    return {
+      category: "validation_error",
+      userMessage: "This wallet has already reported this comment.",
+    };
   }
   if (normalized.includes("comment is not available")) {
-    return "This comment is no longer available.";
+    return {
+      category: "not_found",
+      userMessage: "This comment is no longer available.",
+    };
   }
   if (normalized.includes("duplicate") || normalized.includes("unique")) {
-    return "This signed action has already been processed.";
+    return {
+      category: "replayed_nonce",
+      userMessage: "This signed action has already been processed.",
+    };
+  }
+  if (normalized.includes("expired")) {
+    return {
+      category: "expired_signature",
+      userMessage: message,
+    };
   }
   if (
-    normalized.includes("not configured") ||
     normalized.includes("signature") ||
-    normalized.includes("expired")
+    normalized.includes("not configured")
   ) {
-    return message;
+    return {
+      category: "invalid_signature",
+      userMessage: message,
+    };
   }
-  return "The hosted Native Route action could not be completed.";
+  if (error && typeof error === "object" && "code" in error) {
+    return {
+      category: "db_error",
+      userMessage: "The hosted Native Route action could not be completed.",
+    };
+  }
+  return {
+    category: "unknown",
+    userMessage: "The hosted Native Route action could not be completed.",
+  };
 }
 
 export async function GET(request: Request) {
@@ -117,8 +167,22 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
+  const requestId = request.headers.get("x-request-id") ?? crypto.randomUUID();
+  const route = "/api/native-routes/actions";
+  let wallet: string | undefined;
+  let action: string | undefined;
+
   try {
-    const envelope = verifyNativeRouteSignedEnvelope(await request.json());
+    const body = await request.json().catch(() => null);
+    if (body && typeof body === "object") {
+      if (typeof body.wallet === "string") wallet = body.wallet;
+      if (typeof body.action === "string") action = body.action;
+    }
+
+    const envelope = verifyNativeRouteSignedEnvelope(body);
+    wallet = envelope.wallet;
+    action = envelope.action;
+
     const supabase = createSupabaseAdmin();
     const nonceResult = await supabase
       .from("native_route_action_nonces")
@@ -128,6 +192,8 @@ export async function POST(request: Request) {
         action: envelope.action,
       });
     if (nonceResult.error) throw nonceResult.error;
+
+    let responseData: unknown;
 
     if (envelope.action === "comment") {
       const payload = commentPayloadSchema.parse(envelope.payload);
@@ -144,10 +210,8 @@ export async function POST(request: Request) {
         .select(commentRowSelection)
         .single();
       if (result.error) throw result.error;
-      return NextResponse.json({ data: publicComment(result.data) });
-    }
-
-    if (envelope.action === "delete-comment") {
+      responseData = { data: publicComment(result.data) };
+    } else if (envelope.action === "delete-comment") {
       const payload = commentIdPayloadSchema.parse(envelope.payload);
       const result = await supabase
         .from("native_route_comments")
@@ -161,10 +225,8 @@ export async function POST(request: Request) {
       if (!result.data) {
         throw new Error("Only the comment author can delete this comment.");
       }
-      return NextResponse.json({ data: publicComment(result.data) });
-    }
-
-    if (envelope.action === "report-comment") {
+      responseData = { data: publicComment(result.data) };
+    } else if (envelope.action === "report-comment") {
       const payload = commentIdPayloadSchema.parse(envelope.payload);
       const insert = await supabase.from("native_route_reports").insert({
         comment_id: payload.commentId,
@@ -178,45 +240,58 @@ export async function POST(request: Request) {
         .eq("id", payload.commentId)
         .single();
       if (result.error) throw result.error;
-      return NextResponse.json({ data: publicComment(result.data) });
+      responseData = { data: publicComment(result.data) };
+    } else {
+      const payload = reactionPayloadSchema.parse(envelope.payload);
+      if (payload.reaction === null) {
+        const result = await supabase
+          .from("native_route_comment_reactions")
+          .delete()
+          .eq("comment_id", payload.commentId)
+          .eq("wallet", envelope.wallet);
+        if (result.error) throw result.error;
+      } else {
+        const result = await supabase
+          .from("native_route_comment_reactions")
+          .upsert(
+            {
+              comment_id: payload.commentId,
+              wallet: envelope.wallet,
+              reaction: payload.reaction,
+              request_nonce: envelope.nonce,
+              updated_at: new Date().toISOString(),
+            },
+            { onConflict: "comment_id,wallet" },
+          );
+        if (result.error) throw result.error;
+      }
+      const comment = await supabase
+        .from("native_route_comments")
+        .select(commentRowSelection)
+        .eq("id", payload.commentId)
+        .single();
+      if (comment.error) throw comment.error;
+      responseData = { data: publicComment(comment.data, payload.reaction) };
     }
 
-    const payload = reactionPayloadSchema.parse(envelope.payload);
-    if (payload.reaction === null) {
-      const result = await supabase
-        .from("native_route_comment_reactions")
-        .delete()
-        .eq("comment_id", payload.commentId)
-        .eq("wallet", envelope.wallet);
-      if (result.error) throw result.error;
-    } else {
-      const result = await supabase
-        .from("native_route_comment_reactions")
-        .upsert(
-          {
-            comment_id: payload.commentId,
-            wallet: envelope.wallet,
-            reaction: payload.reaction,
-            request_nonce: envelope.nonce,
-            updated_at: new Date().toISOString(),
-          },
-          { onConflict: "comment_id,wallet" },
-        );
-      if (result.error) throw result.error;
-    }
-    const comment = await supabase
-      .from("native_route_comments")
-      .select(commentRowSelection)
-      .eq("id", payload.commentId)
-      .single();
-    if (comment.error) throw comment.error;
-    return NextResponse.json({
-      data: publicComment(comment.data, payload.reaction),
+    logger.info("action_completed", {
+      route,
+      requestId,
+      wallet,
+      action,
     });
+
+    return NextResponse.json(responseData);
   } catch (error) {
-    return NextResponse.json(
-      { error: safeActionError(error) },
-      { status: 400 },
-    );
+    const { category, userMessage } = safeActionErrorDetails(error);
+    logger.error("action_failed", {
+      route,
+      requestId,
+      claimedWallet: wallet,
+      action,
+      errorCategory: category,
+    });
+
+    return NextResponse.json({ error: userMessage }, { status: 400 });
   }
 }
