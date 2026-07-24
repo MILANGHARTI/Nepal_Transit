@@ -1,19 +1,31 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 import { useWallet } from "@solana/wallet-adapter-react";
 import { WalletMultiButton } from "@solana/wallet-adapter-react-ui";
 
 import { useMgmWalletStatus } from "./wallet-provider.web";
 
+function subscribeToHydration() {
+  return () => undefined;
+}
+
+function getClientHydrationSnapshot() {
+  return true;
+}
+
+function getServerHydrationSnapshot() {
+  return false;
+}
+
 export function WalletButtonWeb() {
-  const [mounted, setMounted] = useState(false);
+  const mounted = useSyncExternalStore(
+    subscribeToHydration,
+    getClientHydrationSnapshot,
+    getServerHydrationSnapshot,
+  );
   const { connected } = useWallet();
   const { networkStatus } = useMgmWalletStatus();
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
 
   const statusLabel =
     networkStatus === "checking"
@@ -35,7 +47,10 @@ export function WalletButtonWeb() {
       {mounted ? (
         <WalletMultiButton className="mgm-wallet-button" />
       ) : (
-        <button className="mgm-wallet-button wallet-adapter-button" type="button">
+        <button
+          className="mgm-wallet-button wallet-adapter-button"
+          type="button"
+        >
           Select Wallet
         </button>
       )}

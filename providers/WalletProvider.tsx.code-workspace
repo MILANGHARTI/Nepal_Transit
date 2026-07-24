@@ -1,22 +1,22 @@
 {
-	"folders": [
-		{
-			"path": "../../Online_Class_c/Q5.dSYM"
-		},
-		{
-			"path": "../../Online_Class_c/Q4.dSYM"
-		},
-		{
-			"path": "../../Online_Class_c/Q3.dSYM"
-		},
-		{
-			"path": "../../Online_Class_c/Q2.dSYM"
-		},
-		{
-			"path": "../../Online_Class_c/Day1.dSYM"
-		},
-		{
-			"path": "../../Online_Class_c/build"
-		}
-	]
+  "folders": [
+    {
+      "path": "../../Online_Class_c/Q5.dSYM",
+    },
+    {
+      "path": "../../Online_Class_c/Q4.dSYM",
+    },
+    {
+      "path": "../../Online_Class_c/Q3.dSYM",
+    },
+    {
+      "path": "../../Online_Class_c/Q2.dSYM",
+    },
+    {
+      "path": "../../Online_Class_c/Day1.dSYM",
+    },
+    {
+      "path": "../../Online_Class_c/build",
+    },
+  ],
 }
