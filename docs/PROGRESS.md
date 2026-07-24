@@ -99,6 +99,11 @@ Status: Module 0 architecture review and baseline complete.
   horizontal overflow, out-of-viewport builder/control bounds, or browser
   console errors; privacy text and collapsible guidance were present at every
   width. Real permission/GPS behavior was not exercised.
+- Module 16 closed remembered-permission coverage: `granted` auto-acquires once,
+  while `prompt`, `denied`, and unavailable Permissions API states never
+  surprise-request. Remembered denial immediately shows recovery instructions
+  and hides the request-loop action. The complete automated suite now passes 39
+  files and 179 tests without real geolocation or routing-provider calls.
 
 ## Map-first Native Route guidance — 2026-07-23
 

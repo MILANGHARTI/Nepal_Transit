@@ -36,7 +36,10 @@ import {
   type TravelMode,
 } from "@/features/native-routes/schema";
 import { getGeolocationPermissionState } from "@/features/location/geolocation-permission.web";
-import type { CurrentLocation } from "@/features/location/location-types";
+import type {
+  CurrentLocation,
+  LocationPermissionState,
+} from "@/features/location/location-types";
 import { formatLocationDistance } from "@/features/location/location-distance";
 import { useCurrentLocation } from "@/features/location/use-current-location.web";
 import { useLocationPreference } from "@/features/location/use-location-preference.web";
@@ -192,6 +195,8 @@ export function ExploreRoutesWeb({
   );
   const currentLocation = useCurrentLocation();
   const locationPreference = useLocationPreference();
+  const [rememberedPermission, setRememberedPermission] =
+    useState<LocationPermissionState>("unavailable");
   const [followCurrentLocation, setFollowCurrentLocation] = useState(false);
   const autoLocationAttemptedRef = useRef(false);
 
@@ -209,7 +214,9 @@ export function ExploreRoutesWeb({
     autoLocationAttemptedRef.current = true;
     let active = true;
     void getGeolocationPermissionState().then(async (permission) => {
-      if (!active || permission !== "granted") return;
+      if (!active) return;
+      setRememberedPermission(permission);
+      if (permission !== "granted") return;
       const location = await currentLocation.request();
       if (active && location) applyLocationAsOrigin(location);
     });
@@ -221,6 +228,7 @@ export function ExploreRoutesWeb({
   const requestLocation = useCallback(async () => {
     const location = await currentLocation.request();
     if (!location) return;
+    setRememberedPermission("granted");
     locationPreference.enable();
     applyLocationAsOrigin(location);
   }, [applyLocationAsOrigin, currentLocation, locationPreference]);
@@ -290,6 +298,7 @@ export function ExploreRoutesWeb({
     guidance.stop();
     locationPreference.disable();
     currentLocation.clear();
+    setRememberedPermission("unavailable");
     setOrigin(emptyLocation);
     setFollowCurrentLocation(false);
   }, [currentLocation, guidance, locationPreference]);
@@ -297,6 +306,7 @@ export function ExploreRoutesWeb({
     (value: SelectedLocation) => {
       guidance.stop();
       currentLocation.clear();
+      setRememberedPermission("unavailable");
       setFollowCurrentLocation(false);
       setOrigin(value);
     },
@@ -440,7 +450,9 @@ export function ExploreRoutesWeb({
                     does not save your movement history.
                   </p>
                 </div>
-                {currentLocation.status !== "ready" ? (
+                {currentLocation.status !== "ready" &&
+                currentLocation.status !== "denied" &&
+                rememberedPermission !== "denied" ? (
                   <button
                     type="button"
                     disabled={currentLocation.status === "loading"}
@@ -482,6 +494,7 @@ export function ExploreRoutesWeb({
                       onClick={() => {
                         guidance.stop();
                         currentLocation.clear();
+                        setRememberedPermission("unavailable");
                         setOrigin(emptyLocation);
                         setFollowCurrentLocation(false);
                       }}
@@ -502,6 +515,7 @@ export function ExploreRoutesWeb({
                         guidance.stop();
                         locationPreference.forget();
                         currentLocation.clear();
+                        setRememberedPermission("unavailable");
                         setOrigin(emptyLocation);
                         setFollowCurrentLocation(false);
                       }}
@@ -514,6 +528,12 @@ export function ExploreRoutesWeb({
                 {currentLocation.error ? (
                   <p className="mt-3 text-sm font-bold text-[var(--crimson-dark)]">
                     {currentLocation.error}
+                  </p>
+                ) : null}
+                {!currentLocation.error && rememberedPermission === "denied" ? (
+                  <p className="mt-3 text-sm font-bold text-[var(--crimson-dark)]">
+                    Location access is blocked. You can choose an origin
+                    manually or enable location in your browser settings.
                   </p>
                 ) : null}
               </div>

@@ -267,6 +267,42 @@ describe("Explore route interactions", () => {
     expect(screen.getByLabelText("Origin")).toHaveValue("Current location");
   });
 
+  it.each(["prompt", "denied", "unavailable"] as const)(
+    "does not surprise-request for remembered %s permission",
+    async (permission) => {
+      window.localStorage.setItem("mgm.location.enabled.v1", "true");
+      permissionMock.getGeolocationPermissionState.mockResolvedValue(
+        permission,
+      );
+      render(
+        <ExploreRoutesWeb
+          routes={routes}
+          initialOrigin=""
+          initialDestination=""
+          dataSource="test"
+          notices={[]}
+          useLocalNativeState={false}
+        />,
+      );
+      await waitFor(() =>
+        expect(
+          permissionMock.getGeolocationPermissionState,
+        ).toHaveBeenCalledTimes(1),
+      );
+      expect(locationServiceMock.requestCurrentLocation).not.toHaveBeenCalled();
+      if (permission === "denied") {
+        expect(screen.getByText(/Location access is blocked/)).toBeVisible();
+        expect(
+          screen.queryByRole("button", { name: "Use my location" }),
+        ).toBeNull();
+      } else {
+        expect(
+          screen.getByRole("button", { name: "Use my location" }),
+        ).toBeVisible();
+      }
+    },
+  );
+
   it("starts and stops foreground watching only from guidance actions", async () => {
     const user = userEvent.setup();
     const cleanup = vi.fn();

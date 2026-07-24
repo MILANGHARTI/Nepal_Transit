@@ -85,6 +85,18 @@ out-of-viewport Native Route builder was detected. The location actions remained
 the browser console reported no errors or warnings. These checks did not grant
 real browser location permission or prove real-device GPS behavior.
 
+## Automated coverage
+
+The complete Vitest suite passes 39 files and 179 tests. Location coverage
+includes first-visit action gating, granted/prompt/denied/unavailable permission
+behavior, boolean-only preference storage, one-shot deduplication, watch
+cleanup/stale callbacks, map lifecycle, Explore and Contribute origins,
+proximity/trust ordering, honest access-leg fallback, routing refresh gates,
+ordered progress, poor accuracy, off-route confidence, three recovery choices,
+privacy source scanning, and collapsible guidance. Geolocation, Permissions API,
+MapLibre, routing, and timers are mocked; no automated test calls a real GPS or
+routing provider.
+
 ## Product boundary
 
 Live location is temporary user context—not route data, verification data, or
