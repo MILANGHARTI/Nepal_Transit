@@ -80,6 +80,13 @@ Status: Module 0 architecture review and baseline complete.
   from route-start to community-route phase, and stops the watcher at
   destination completion. All 45 focused navigation, Explore, and Native Route
   tests pass.
+- Module 13 added dependency-free nearest-polyline distance, accuracy-aware
+  off-route samples, three-consecutive-sample confidence, future rejoin-target
+  selection, and the required three user choices. Rejoin uses a separate purple
+  dashed `rejoin-leg`; alternative search preserves current origin/destination;
+  continue-without-guidance stops instructions/watch while the route remains
+  visible. Focused navigation, map, and Explore tests cover noise, poor
+  accuracy, confidence, all actions, and rejoin styling.
 
 ## Map-first Native Route guidance — 2026-07-23
 

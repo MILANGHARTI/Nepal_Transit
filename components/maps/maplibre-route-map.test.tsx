@@ -97,4 +97,28 @@ describe("MapLibre route geometry", () => {
       paint: { "line-dasharray": [1.5, 1.5] },
     });
   });
+
+  it("uses a different dashed style for temporary rejoin routing", () => {
+    const style = createMapLibreRouteStyle(
+      [
+        {
+          ...pointsOnly,
+          id: "rejoin",
+          points: [],
+          path: [
+            [85.3, 27.7],
+            [85.31, 27.71],
+          ],
+          pathSource: "osrm",
+          role: "rejoin-leg",
+        },
+      ],
+      "community",
+    );
+    expect(
+      style.layers.find((layer) => layer.id === "route-rejoin-line"),
+    ).toMatchObject({
+      paint: { "line-dasharray": [0.8, 1.4] },
+    });
+  });
 });

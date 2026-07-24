@@ -4,6 +4,7 @@ export const initialGuidanceState: GuidanceState = {
   phase: "idle",
   nextPointIndex: 0,
   offRouteConfidenceCount: 0,
+  rejoinPointIndex: null,
   error: null,
   message: "Guidance is off.",
 };
@@ -39,9 +40,27 @@ export function guidanceReducer(
     case "WAYPOINT_REACHED":
       return {
         ...state,
+        phase:
+          state.phase === "rejoining-route"
+            ? "following-community-route"
+            : state.phase,
         nextPointIndex: Math.max(state.nextPointIndex, event.pointIndex + 1),
         message: "Continue to the next important point.",
       };
+    case "OFF_ROUTE_SAMPLE": {
+      if (state.phase !== "following-community-route") return state;
+      const confidence = event.confident
+        ? state.offRouteConfidenceCount + 1
+        : 0;
+      return confidence >= 3
+        ? {
+            ...state,
+            phase: "off-route",
+            offRouteConfidenceCount: confidence,
+            message: "You appear to have left the selected community route.",
+          }
+        : { ...state, offRouteConfidenceCount: confidence };
+    }
     case "OFF_ROUTE_DETECTED":
       return {
         ...state,
@@ -51,7 +70,9 @@ export function guidanceReducer(
     case "REJOIN_REQUESTED":
       return {
         ...state,
-        phase: "following-community-route",
+        phase: "rejoining-route",
+        nextPointIndex: event.pointIndex,
+        rejoinPointIndex: event.pointIndex,
         offRouteConfidenceCount: 0,
         message: "Rejoin this route.",
       };
@@ -63,6 +84,7 @@ export function guidanceReducer(
       return {
         ...state,
         phase: "paused",
+        rejoinPointIndex: null,
         message: "Guidance is paused.",
       };
     case "RESUMED":
@@ -76,6 +98,7 @@ export function guidanceReducer(
           state.nextPointIndex > 0
             ? "Following community route."
             : "Go to route start.",
+        rejoinPointIndex: null,
       };
     case "COMPLETED":
       return {

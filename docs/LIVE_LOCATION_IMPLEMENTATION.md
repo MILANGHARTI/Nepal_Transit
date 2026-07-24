@@ -51,6 +51,14 @@ GPS reading may advance at most one point. The reach threshold is the greater of
 advance progress. The text UI reports the next point, distance, and contributor
 note; destination completion stops foreground watching.
 
+Off-route detection compares accurate foreground samples with the selected
+community-route polyline (or its ordered points when no geometry exists).
+Distance must exceed the greater of 60 m and twice reported accuracy for three
+consecutive samples; readings worse than 80 m accuracy cannot add confidence.
+MGM then waits for the user to choose: calculate a distinct temporary rejoin
+leg, search alternatives while preserving the destination and current origin,
+or stop instructions and keep the selected route visible.
+
 ## Product boundary
 
 Live location is temporary user context—not route data, verification data, or

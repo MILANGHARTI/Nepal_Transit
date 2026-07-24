@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import "@testing-library/jest-dom/vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -297,6 +297,87 @@ describe("Explore route interactions", () => {
     expect(screen.getByText("Go to route start.")).toBeVisible();
     await user.click(screen.getByRole("button", { name: "Stop guidance" }));
     expect(cleanup).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows all user-controlled choices after three confident off-route samples", async () => {
+    const user = userEvent.setup();
+    let onWatchLocation:
+      | ((location: {
+          coordinates: [number, number];
+          accuracyMeters: number;
+          altitudeMeters: null;
+          altitudeAccuracyMeters: null;
+          headingDegrees: null;
+          speedMetersPerSecond: null;
+          capturedAt: number;
+        }) => void)
+      | undefined;
+    locationServiceMock.startLocationWatch.mockImplementation((success) => {
+      onWatchLocation = success;
+      return vi.fn();
+    });
+    locationServiceMock.requestCurrentLocation.mockResolvedValue({
+      coordinates: [85.32, 27.68],
+      accuracyMeters: 20,
+      altitudeMeters: null,
+      altitudeAccuracyMeters: null,
+      headingDegrees: null,
+      speedMetersPerSecond: null,
+      capturedAt: 1,
+    });
+    render(
+      <ExploreRoutesWeb
+        routes={routes}
+        initialOrigin=""
+        initialDestination="Koteshwor"
+        dataSource="test"
+        notices={[]}
+        useLocalNativeState={false}
+      />,
+    );
+    await user.click(screen.getByRole("button", { name: "Use my location" }));
+    await user.click(screen.getByRole("button", { name: "Start guidance" }));
+    await act(async () => {
+      onWatchLocation?.({
+        coordinates: [85.3, 27.7],
+        accuracyMeters: 15,
+        altitudeMeters: null,
+        altitudeAccuracyMeters: null,
+        headingDegrees: null,
+        speedMetersPerSecond: null,
+        capturedAt: 2,
+      });
+    });
+    await waitFor(() =>
+      expect(screen.getByText("Following community route.")).toBeVisible(),
+    );
+    for (const capturedAt of [3, 4, 5]) {
+      await act(async () => {
+        onWatchLocation?.({
+          coordinates: [85.5, 27.9],
+          accuracyMeters: 15,
+          altitudeMeters: null,
+          altitudeAccuracyMeters: null,
+          headingDegrees: null,
+          speedMetersPerSecond: null,
+          capturedAt,
+        });
+      });
+    }
+    expect(
+      await screen.findByText(
+        "You appear to have left the selected community route.",
+      ),
+    ).toBeVisible();
+    expect(
+      screen.getByRole("button", { name: "Rejoin this route" }),
+    ).toBeVisible();
+    expect(
+      screen.getByRole("button", { name: "Find another community route" }),
+    ).toBeVisible();
+    expect(
+      screen.getByRole("button", { name: "Continue without guidance" }),
+    ).toBeVisible();
   });
 
   it("searches origin/destination and shows the honest no-results action", async () => {

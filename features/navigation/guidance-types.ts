@@ -4,6 +4,7 @@ export type GuidancePhase =
   | "ready"
   | "travelling-to-route-start"
   | "following-community-route"
+  | "rejoining-route"
   | "off-route"
   | "paused"
   | "completed"
@@ -13,6 +14,7 @@ export interface GuidanceState {
   phase: GuidancePhase;
   nextPointIndex: number;
   offRouteConfidenceCount: number;
+  rejoinPointIndex: number | null;
   error: string | null;
   message: string;
 }
@@ -24,7 +26,8 @@ export type GuidanceEvent =
   | { type: "ROUTE_START_REACHED" }
   | { type: "WAYPOINT_REACHED"; pointIndex: number }
   | { type: "OFF_ROUTE_DETECTED" }
-  | { type: "REJOIN_REQUESTED" }
+  | { type: "OFF_ROUTE_SAMPLE"; confident: boolean }
+  | { type: "REJOIN_REQUESTED"; pointIndex: number }
   | { type: "ALTERNATIVE_REQUESTED" }
   | { type: "CONTINUE_WITHOUT_GUIDANCE" }
   | { type: "PAUSED" }

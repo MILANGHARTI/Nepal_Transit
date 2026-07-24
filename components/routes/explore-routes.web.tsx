@@ -80,6 +80,22 @@ export function temporaryAccessOverlay(
   };
 }
 
+export function temporaryRejoinOverlay(
+  selectedRouteId: string,
+  roadGuidance: RoutePath,
+): MapRouteOverlay {
+  return {
+    id: `rejoin:${selectedRouteId}`,
+    name: "Temporary path to rejoin route",
+    color: "#7C3AED",
+    points: [],
+    path: roadGuidance.path,
+    pathSource: roadGuidance.provider,
+    isCommunityRoute: false,
+    role: "rejoin-leg",
+  };
+}
+
 function mapCurrentLocation(
   location: CurrentLocation | null,
 ): MapCurrentLocation | null {
@@ -265,6 +281,9 @@ export function ExploreRoutesWeb({
     initialLocation: currentLocation.location,
     routeId: selected?.id ?? "no-selected-route",
     points: routingPoints,
+    routePath:
+      selected?.roadGuidance?.path ??
+      routingPoints.map((point) => point.coordinates),
   });
   const stopUsingLocation = useCallback(() => {
     guidance.stop();
@@ -317,6 +336,38 @@ export function ExploreRoutesWeb({
     mode: guidanceMode,
     storedPath: null,
   });
+  const rejoinPoints = useMemo(() => {
+    const location = guidance.routingLocation;
+    const target =
+      guidance.rejoinPointIndex === null
+        ? null
+        : selected?.points[guidance.rejoinPointIndex];
+    if (!location || !target) return [];
+    return [
+      {
+        id: "current-location-rejoin-origin",
+        label: "Current location",
+        coordinates: location.coordinates,
+        placeId: null,
+        behavior: "stop" as const,
+        kind: "origin" as const,
+      },
+      {
+        id: `rejoin-target-${target.id}`,
+        label: target.label,
+        coordinates: target.coordinates,
+        placeId: null,
+        behavior: "stop" as const,
+        kind: "destination" as const,
+      },
+    ];
+  }, [guidance.rejoinPointIndex, guidance.routingLocation, selected?.points]);
+  const rejoinRouting = useRoadRouting({
+    routeId: `rejoin:${selected?.id ?? "no-selected-route"}`,
+    points: rejoinPoints,
+    mode: guidanceMode,
+    storedPath: null,
+  });
   const communityOverlays = ranked.map((entry) =>
     routeOverlay(
       entry.route,
@@ -325,13 +376,15 @@ export function ExploreRoutesWeb({
         : (entry.route.roadGuidance ?? null),
     ),
   );
-  const overlays =
-    selected && accessRouting.path
-      ? [
-          ...communityOverlays,
-          temporaryAccessOverlay(selected.id, accessRouting.path),
-        ]
-      : communityOverlays;
+  const overlays = [
+    ...communityOverlays,
+    ...(selected && accessRouting.path
+      ? [temporaryAccessOverlay(selected.id, accessRouting.path)]
+      : []),
+    ...(selected && rejoinRouting.path
+      ? [temporaryRejoinOverlay(selected.id, rejoinRouting.path)]
+      : []),
+  ];
   const selectedRanking = ranked.find(
     (entry) => entry.route.id === selected?.id,
   );
@@ -654,10 +707,45 @@ export function ExploreRoutesWeb({
                         ) : null}
                       </div>
                       <div className="flex flex-wrap gap-2">
-                        {guidance.phase === "idle" ||
-                        guidance.phase === "paused" ||
-                        guidance.phase === "completed" ||
-                        guidance.phase === "error" ? (
+                        {guidance.phase === "off-route" ? (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                guidance.rejoin();
+                                guidance.recalculateRouting();
+                              }}
+                              className="min-h-11 rounded-lg bg-[var(--navy)] px-4 text-sm font-black text-white"
+                            >
+                              Rejoin this route
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                guidance.chooseAlternative();
+                                setSelectedRouteId(null);
+                                setSort("most-trusted");
+                                setFollowCurrentLocation(false);
+                              }}
+                              className="min-h-11 rounded-lg border border-blue-300 bg-white px-4 text-sm font-black text-[var(--navy)]"
+                            >
+                              Find another community route
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                guidance.continueWithoutGuidance();
+                                setFollowCurrentLocation(false);
+                              }}
+                              className="min-h-11 rounded-lg border border-blue-300 bg-white px-4 text-sm font-black text-[var(--navy)]"
+                            >
+                              Continue without guidance
+                            </button>
+                          </>
+                        ) : guidance.phase === "idle" ||
+                          guidance.phase === "paused" ||
+                          guidance.phase === "completed" ||
+                          guidance.phase === "error" ? (
                           <button
                             type="button"
                             onClick={() => {
@@ -697,6 +785,25 @@ export function ExploreRoutesWeb({
                       history.
                     </p>
                   </section>
+                ) : null}
+                {guidance.phase === "rejoining-route" &&
+                rejoinPoints.length === 2 ? (
+                  <div className="grid gap-3">
+                    <RouteDirectionsPanel
+                      origin="Current location"
+                      destination={
+                        selected.points[guidance.rejoinPointIndex ?? 0]
+                          ?.label ?? selected.origin
+                      }
+                      mode={guidanceMode}
+                      routing={rejoinRouting}
+                      title="Temporary path to rejoin selected route"
+                    />
+                    <p className="text-xs leading-5 text-[var(--ink-soft)]">
+                      This temporary rejoin path does not modify, verify, or
+                      replace the selected community route.
+                    </p>
+                  </div>
                 ) : null}
                 {guidance.latestLocation && accessPoints.length === 2 ? (
                   <div className="grid gap-3">
