@@ -25,6 +25,10 @@ Status: Module 0 architecture review and baseline complete.
   unsupported/insecure handling, permission fallback, idempotent watch cleanup,
   and stale-callback protection are covered by 12 focused service tests; all 19
   location tests pass with formatting, lint, and strict typecheck.
+- Module 3 added a reactive remembered-choice hook that persists only
+  `"true"`/`"false"` under `mgm.location.enabled.v1`, distinguishes disable from
+  forget, fails closed on unexpected values/storage failures, and keeps
+  permission state and coordinates out of storage. All 22 location tests pass.
 
 ## Map-first Native Route guidance — 2026-07-23
 

@@ -2,10 +2,10 @@
 
 ## Status
 
-Modules 0–2 record the reviewed architecture, add the browser-independent
-location domain, and isolate Geolocation/Permissions API access behind tested
-SSR-safe browser services. UI state and product behavior are not implemented
-yet.
+Modules 0–3 record the reviewed architecture, add the browser-independent
+location domain, isolate Geolocation/Permissions API access behind tested
+SSR-safe browser services, and implement the boolean-only remembered-choice
+hook. Location acquisition UI and product behavior are not implemented yet.
 
 ## Product boundary
 
