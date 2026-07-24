@@ -87,6 +87,12 @@ Status: Module 0 architecture review and baseline complete.
   continue-without-guidance stops instructions/watch while the route remains
   visible. Focused navigation, map, and Explore tests cover noise, poor
   accuracy, confidence, all actions, and rejoin styling.
+- Module 14 completed the location data-flow audit and added a reusable privacy
+  panel plus source-level regression tests. The only browser storage writer is
+  boolean-only; Explore/navigation location paths contain no cookies,
+  sessionStorage, IndexedDB, coordinate URLs, analytics/logging, Supabase, or
+  Solana calls. The routing-provider disclosure is visible beside foreground
+  controls; 42 focused privacy, location, and Explore tests pass.
 
 ## Map-first Native Route guidance — 2026-07-23
 

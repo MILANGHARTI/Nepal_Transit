@@ -14,6 +14,7 @@ import type {
   MapRouteOverlay,
 } from "@/components/maps/map-types";
 import { DemoDataWarning } from "@/components/ui/demo-data-warning";
+import { LocationPrivacyPanel } from "@/components/location/location-privacy-panel";
 import { useNativeRouteDemo } from "@/components/providers/native-route-demo-provider.web";
 import {
   nativeRouteToDiscoverable,
@@ -511,6 +512,9 @@ export function ExploreRoutesWeb({
                   </p>
                 ) : null}
               </div>
+            </div>
+            <div className="mt-3">
+              <LocationPrivacyPanel />
             </div>
 
             <fieldset className="mt-5">

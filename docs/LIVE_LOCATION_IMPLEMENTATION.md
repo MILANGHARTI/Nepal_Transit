@@ -59,6 +59,17 @@ MGM then waits for the user to choose: calculate a distinct temporary rejoin
 leg, search alternatives while preserving the destination and current origin,
 or stop instructions and keep the selected route visible.
 
+## Privacy audit
+
+The production location and navigation paths were scanned and covered by a
+source-level regression test. The only browser storage writer imports the
+versioned boolean preference and contains no coordinate-shaped fields. Explore
+location/navigation code contains no sessionStorage, cookies, IndexedDB,
+analytics, coordinate logging, Supabase, Solana, or exact-coordinate URL
+construction. The explicit Native Route publication flow remains the only
+reviewed exception where an editable origin can deliberately become public
+route data.
+
 ## Product boundary
 
 Live location is temporary user context—not route data, verification data, or
