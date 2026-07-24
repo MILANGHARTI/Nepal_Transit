@@ -39,6 +39,12 @@ location marker while active, and is cleared by Stop/Pause, location
 Stop/Forget, manual-origin replacement, clear search, and component unmount.
 The selected community route is never replaced by a guidance transition.
 
+Live marker updates and routing refreshes have separate cadences. Temporary
+routing receives a new point only after 35 metres plus 15 seconds, when the
+selected route changes, or when the user explicitly asks to update. The existing
+routing hook continues to debounce, cancel, ignore stale responses, reuse its
+small cache, and keep a previous valid temporary path visible while refreshing.
+
 ## Product boundary
 
 Live location is temporary user context—not route data, verification data, or

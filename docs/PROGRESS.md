@@ -67,6 +67,12 @@ Status: Module 0 architecture review and baseline complete.
   summary independent of the map. Explore Stop, Forget, manual-origin, and clear
   actions also stop guidance. All 43 focused navigation, Explore, and location
   tests pass.
+- Module 11 added a pure live-routing gate: marker updates remain immediate, but
+  temporary access/rejoin requests refresh only after at least 35 metres and 15
+  seconds, a selected-route change, or explicit “Update temporary path.”
+  Existing routing debounce, abort, stale-response identity, previous-valid-path
+  retention, and bounded cache remain authoritative. All 21 focused navigation,
+  Explore, and routing tests pass.
 
 ## Map-first Native Route guidance — 2026-07-23
 

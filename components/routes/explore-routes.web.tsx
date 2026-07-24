@@ -174,7 +174,6 @@ export function ExploreRoutesWeb({
     selectedForLabel(initialDestination),
   );
   const currentLocation = useCurrentLocation();
-  const guidance = useRouteGuidance(currentLocation.location);
   const locationPreference = useLocationPreference();
   const [followCurrentLocation, setFollowCurrentLocation] = useState(false);
   const autoLocationAttemptedRef = useRef(false);
@@ -209,23 +208,6 @@ export function ExploreRoutesWeb({
     applyLocationAsOrigin(location);
   }, [applyLocationAsOrigin, currentLocation, locationPreference]);
 
-  const stopUsingLocation = useCallback(() => {
-    guidance.stop();
-    locationPreference.disable();
-    currentLocation.clear();
-    setOrigin(emptyLocation);
-    setFollowCurrentLocation(false);
-  }, [currentLocation, guidance, locationPreference]);
-
-  const chooseManualOrigin = useCallback(
-    (value: SelectedLocation) => {
-      guidance.stop();
-      currentLocation.clear();
-      setFollowCurrentLocation(false);
-      setOrigin(value);
-    },
-    [currentLocation, guidance],
-  );
   const [travelMode, setTravelMode] = useState<TravelMode | "all">("all");
   const [guidanceMode, setGuidanceMode] = useState<RoutingTravelMode>("car");
   const [sort, setSort] = useState<NativeRouteSort>("most-trusted");
@@ -259,6 +241,26 @@ export function ExploreRoutesWeb({
     ranked.find((entry) => entry.route.id === selectedRouteId)?.route ??
     ranked[0]?.route ??
     null;
+  const guidance = useRouteGuidance({
+    initialLocation: currentLocation.location,
+    routeId: selected?.id ?? "no-selected-route",
+  });
+  const stopUsingLocation = useCallback(() => {
+    guidance.stop();
+    locationPreference.disable();
+    currentLocation.clear();
+    setOrigin(emptyLocation);
+    setFollowCurrentLocation(false);
+  }, [currentLocation, guidance, locationPreference]);
+  const chooseManualOrigin = useCallback(
+    (value: SelectedLocation) => {
+      guidance.stop();
+      currentLocation.clear();
+      setFollowCurrentLocation(false);
+      setOrigin(value);
+    },
+    [currentLocation, guidance],
+  );
   const routingPoints = useMemo(
     () =>
       selected?.points.map((point, index, points) => ({
@@ -286,7 +288,7 @@ export function ExploreRoutesWeb({
     storedPath: selected?.roadGuidance ?? null,
   });
   const accessPoints = useMemo(() => {
-    const location = guidance.latestLocation;
+    const location = guidance.routingLocation;
     const routeStart = selected?.points[0];
     if (!location || !routeStart) return [];
     return [
@@ -307,7 +309,7 @@ export function ExploreRoutesWeb({
         kind: "destination" as const,
       },
     ];
-  }, [guidance.latestLocation, selected]);
+  }, [guidance.routingLocation, selected]);
   const accessRouting = useRoadRouting({
     routeId: `access:${selected?.id ?? "no-selected-route"}`,
     points: accessPoints,
@@ -635,32 +637,43 @@ export function ExploreRoutesWeb({
                             selected.destination}
                         </p>
                       </div>
-                      {guidance.phase === "idle" ||
-                      guidance.phase === "paused" ||
-                      guidance.phase === "completed" ||
-                      guidance.phase === "error" ? (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            guidance.start();
-                            setFollowCurrentLocation(true);
-                          }}
-                          className="min-h-11 rounded-lg bg-[var(--navy)] px-4 text-sm font-black text-white"
-                        >
-                          Start guidance
-                        </button>
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            guidance.stop();
-                            setFollowCurrentLocation(false);
-                          }}
-                          className="min-h-11 rounded-lg border border-blue-300 bg-white px-4 text-sm font-black text-[var(--navy)]"
-                        >
-                          Stop guidance
-                        </button>
-                      )}
+                      <div className="flex flex-wrap gap-2">
+                        {guidance.phase === "idle" ||
+                        guidance.phase === "paused" ||
+                        guidance.phase === "completed" ||
+                        guidance.phase === "error" ? (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              guidance.start();
+                              setFollowCurrentLocation(true);
+                            }}
+                            className="min-h-11 rounded-lg bg-[var(--navy)] px-4 text-sm font-black text-white"
+                          >
+                            Start guidance
+                          </button>
+                        ) : (
+                          <>
+                            <button
+                              type="button"
+                              onClick={guidance.recalculateRouting}
+                              className="min-h-11 rounded-lg border border-blue-300 bg-white px-4 text-sm font-black text-[var(--navy)]"
+                            >
+                              Update temporary path
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                guidance.stop();
+                                setFollowCurrentLocation(false);
+                              }}
+                              className="min-h-11 rounded-lg border border-blue-300 bg-white px-4 text-sm font-black text-[var(--navy)]"
+                            >
+                              Stop guidance
+                            </button>
+                          </>
+                        )}
+                      </div>
                     </div>
                     <p className="mt-3 text-xs leading-5 text-[var(--ink-soft)]">
                       Tracking runs only while guidance is active and this
