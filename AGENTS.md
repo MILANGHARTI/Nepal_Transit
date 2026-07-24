@@ -20,11 +20,31 @@ Build only:
 - a public website
 - a README and a three-minute demo flow
 
-Do not add Expo, React Native, native releases, live or background GPS, AI, a custom token, rewards, mainnet payments, DAO governance, ZK identity, advanced anti-fraud systems, or nationwide route coverage.
+Do not add Expo, React Native, native releases, background GPS, AI, a custom token, rewards, mainnet payments, DAO governance, ZK identity, advanced anti-fraud systems, or nationwide route coverage.
+
+Limited website geolocation is allowed only for:
+
+- an opt-in one-shot current position;
+- foreground tracking while Explore guidance is explicitly active;
+- a one-shot current position used as an editable Contribute origin shortcut;
+- temporary in-memory location state; and
+- temporary routing requests required for active guidance.
+
+Still prohibited:
+
+- background location or tracking after the page closes;
+- first-visit location collection before a user action;
+- location history or stored continuous GPS samples;
+- live coordinates in Solana, Supabase, URLs, analytics, logs, cookies, browser storage, or permanent caches;
+- geofencing or tracking service workers;
+- native mobile tracking; and
+- claims that foreground location is anonymous.
+
+Foreground location is optional and temporary. MGM does not store a user’s movement history.
 
 ## Non-negotiable rules
 
-1. Raw GPS, photographs, route geometry, and personal travel history stay off-chain.
+1. Live GPS, photographs, route geometry, and personal travel history stay off-chain. A contributor-selected origin becomes public route data only after deliberate review and publication.
 2. Solana is the source of truth for finalized claims, verification, and reputation when chain mode is enabled.
 3. Supabase stores searchable route data and indexed chain data.
 4. Use Solana Devnet only.

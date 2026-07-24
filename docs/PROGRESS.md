@@ -1,5 +1,22 @@
 # Progress
 
+## Foreground live location — 2026-07-24
+
+Status: Module 0 architecture review and baseline complete.
+
+- Created `feature/foreground-live-location` from the reviewed map-first Native
+  Route branch while preserving the user's existing API/logger work.
+- Established the controlling boundary: live location is temporary user
+  context, never route data, verification data, or blockchain data.
+- Replaced the blanket GPS prohibition with narrow permission for opt-in
+  one-shot location, explicit foreground Explore guidance, and an editable
+  one-shot Contribute origin.
+- Documented the current map, routing, ranking, Explore, and Contribute
+  extension points in `docs/LIVE_LOCATION_IMPLEMENTATION.md`.
+- Baseline typechecks, 117 tests, production build, and 13 browser smoke checks
+  pass. Repository-wide formatting and lint retain documented pre-existing
+  failures in unrelated files.
+
 ## Map-first Native Route guidance — 2026-07-23
 
 Status: Modules 0–14 complete with local automated and responsive-browser

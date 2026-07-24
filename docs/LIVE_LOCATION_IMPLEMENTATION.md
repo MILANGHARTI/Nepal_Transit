@@ -1,0 +1,135 @@
+# Foreground live-location implementation
+
+## Status
+
+Module 0 records the reviewed architecture and baseline. No location behavior is
+implemented yet.
+
+## Product boundary
+
+Live location is temporary user context—not route data, verification data, or
+blockchain data.
+
+MGM may use a one-shot browser position as an Explore origin, may keep a
+foreground watch while the user explicitly runs Explore guidance, and may use a
+one-shot position as an editable Native Route draft origin. Explore positions
+and movement samples must never become published route geometry, verification
+evidence, reputation input, Supabase data, Solana data, URL state, analytics,
+logs, or browser-stored coordinates.
+
+The only persisted location setting is the boolean preference
+`mgm.location.enabled.v1`. A contributor location can become public route data
+only after the contributor reviews the editable origin, accepts the disclosure,
+and deliberately uses the existing publication flow.
+
+## Reviewed current behavior
+
+### Location
+
+The website does not currently call the browser Geolocation or Permissions API.
+Explore and Contribute require a known location choice, map selection, or manual
+coordinates. No current-location marker or foreground watch exists.
+
+### Map architecture
+
+`RouteMap` provides the server-safe wrapper and
+`components/maps/route-map.web.tsx` dynamically imports MapLibre without SSR.
+`components/maps/maplibre-route-map.web.tsx` currently initializes the map,
+sets route styles, creates route-point markers, fits bounds, and installs edit
+handlers in one effect. Its dependency list includes route data, so it must be
+split before GPS updates can move a separate current-location marker without
+rebuilding community-route layers and markers.
+
+Current-location display will be a distinct optional map input. It will not be
+inserted into `MapRouteOverlay.points`.
+
+### Routing architecture
+
+`useRoadRouting` validates ordered waypoints and prefers reviewed fixture
+guidance. For other valid requests it calls the same-origin `/api/routing`
+endpoint through the existing provider abstraction. Requests already use
+debouncing, cancellation, request identity, and an in-memory cache. Invalid or
+unavailable road guidance produces an honest unavailable state; MGM does not
+draw a straight line as navigation.
+
+Temporary access and rejoin requests will reuse this abstraction. Their
+overlays, provider disclosures, and lifecycle remain separate from published
+community-route geometry.
+
+### Ranking
+
+`rankDiscoverableRoutes` requires matching ordered origin/destination labels,
+then scores exact endpoint matches, community verification, freshness,
+confirmation ratio, contributor reputation, lightweight engagement, and the
+selected sort. Verification has a much larger weight than engagement.
+Location proximity will be calculated as ephemeral metadata and will improve
+usefulness without allowing distance or likes to override trust.
+
+### Explore
+
+`components/routes/explore-routes.web.tsx` owns manual origin, destination,
+travel mode, sort, route selection, routing, cards, directions, and the map.
+The default demo origin/destination are Satdobato and King's College. Location
+support must keep browsing and manual-origin selection available without a
+wallet or location permission.
+
+### Contribute
+
+The Native Route builder's first step owns editable origin and destination
+values. Users can select suggestions, type labels, click the shared map, drag
+markers, or enter coordinates. The existing five-step review and wallet-backed
+publication flow is the only path that may make an explicitly reviewed origin
+public. Contribute will never call `watchPosition`.
+
+## Planned browser-state lifecycle
+
+- First visit: explain the feature and wait for “Use my location.”
+- Successful one-shot request: keep the position in React memory and persist
+  only the boolean enabled preference.
+- Returning visit: auto-request once only when the preference is enabled and
+  the browser permission is already `granted`.
+- Active guidance: retain the latest and previous accepted samples plus only a
+  small bounded off-route confidence window.
+- Stop, preference removal, route reset, or unmount: clear location state,
+  cancel pending work, and call `clearWatch`.
+
+## Expected external limitations
+
+- Geolocation normally requires HTTPS; localhost behavior is browser-specific.
+- Permission recovery is controlled by browser and operating-system settings.
+- The Permissions API is not available consistently across browsers.
+- Accuracy, altitude, heading, and speed depend on the device and may be null.
+- Road guidance can disclose the current request point to the configured
+  routing provider. Fixture mode cannot route arbitrary live points.
+- Automated tests will mock geolocation, permissions, timers, MapLibre, and
+  routing. They are not evidence of real-device GPS, production HTTPS, or a
+  hosted routing provider.
+
+## Module 0 baseline — 2026-07-24
+
+Branch: `feature/foreground-live-location`, created from commit `4e63d85`
+(`document map-first Native Route workflow`).
+
+Pre-existing working-tree changes were preserved and must not enter location
+commits:
+
+- modified `app/api/native-routes/actions/route.ts`;
+- untracked `lib/server/logger.ts`;
+- untracked `lib/server/logger.test.ts`.
+
+| Check                       | Result             | Evidence or limitation                                                                                                                                                    |
+| --------------------------- | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm ci`                    | Pass with warnings | 1,541 packages installed; npm reported existing peer/deprecation warnings and 51 audit findings.                                                                          |
+| `npm run format:check`      | Baseline fail      | Existing formatting findings in the modified API file, `components/wallet/wallet-button.web.tsx`, `FORmilangharti.md`, and `providers/WalletProvider.tsx.code-workspace`. |
+| `npm run lint`              | Baseline fail      | Existing `react-hooks/set-state-in-effect` finding in `components/wallet/wallet-button.web.tsx`.                                                                          |
+| `npm run typecheck`         | Pass               | Strict application TypeScript passed.                                                                                                                                     |
+| `npm run sdk:typecheck`     | Pass               | SDK TypeScript passed.                                                                                                                                                    |
+| `npm run indexer:typecheck` | Pass               | Indexer TypeScript passed.                                                                                                                                                |
+| `npm test`                  | Pass               | 26 files and 117 tests passed.                                                                                                                                            |
+| `npm run build`             | Pass               | Next.js production build completed for all application routes.                                                                                                            |
+| `npm run test:e2e`          | Pass               | 13 production-server checks passed.                                                                                                                                       |
+
+Feature modules will run focused formatting, lint, typechecks, and tests. The
+unrelated baseline findings remain explicitly excluded from feature commits and
+must be resolved separately before the repository-wide formatting and lint
+gates can be fully green.
